@@ -336,7 +336,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     const sender = msg.fromName
       ? `${escapeHtml(msg.fromName)} &lt;${escapeHtml(msg.fromAddress)}&gt;`
       : escapeHtml(msg.fromAddress);
-    const dateStr = new Date(msg.createdAt * 1000).toLocaleString();
+    const dateStr = new Date(msg.createdAt).toLocaleString();
     const bodyHtml = msg.htmlBody
       ? msg.htmlBody
       : `<pre style="white-space:pre-wrap;font-family:inherit;margin:0;">${escapeHtml(msg.textBody ?? "")}</pre>`;
@@ -1148,7 +1148,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
 
             {/* Thread Reader */}
             {showReader && activeThread && (
-              <div style={{ overflowY: "auto", padding: "1.35rem" }}>
+              <div className="bp-reader-scroll" style={{ overflowY: "auto", padding: "1.35rem", minWidth: 0, maxWidth: "100%" }}>
                 <div
                   style={{
                     display: "flex",
@@ -1174,7 +1174,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                 {loadingThread ? (
                   <p style={{ color: "var(--ink-soft)" }}>Loading conversation...</p>
                 ) : (
-                  <div style={{ display: "grid", gap: "0.85rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.85rem", minWidth: 0 }}>
                     {threadMessages.map((msg) => {
                       const toList = JSON.parse(msg.toJson) as Array<{ email: string }>;
                       const ccList = msg.ccJson
@@ -1199,6 +1199,9 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               justifyContent: "space-between",
                               gap: "1rem",
                               backgroundColor: "var(--bg)",
+                              minWidth: 0,
+                              maxWidth: "100%",
+                              overflow: "hidden",
                             }}
                           >
                             <div
@@ -1207,6 +1210,8 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                                 whiteSpace: "nowrap",
                                 textOverflow: "ellipsis",
                                 fontSize: "0.88rem",
+                                minWidth: 0,
+                                flex: 1,
                               }}
                             >
                               <strong style={{ color: "var(--ink)", marginRight: "0.5rem" }}>
@@ -1229,8 +1234,8 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                       return (
                         <article
                           key={msg.id}
-                          className="bp-card"
-                          style={{ padding: "1.15rem", boxShadow: "none" }}
+                          className="bp-card bp-msg-card"
+                          style={{ padding: "1.15rem", boxShadow: "none", minWidth: 0, maxWidth: "100%", overflow: "hidden" }}
                         >
                           <div
                             onClick={() => {
@@ -1289,7 +1294,15 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                                 </div>
                               )}
                               <div style={{ minWidth: 0, flex: 1 }}>
-                                <div style={{ fontWeight: 700, color: "var(--ink)", overflowWrap: "anywhere", wordBreak: "break-word" }}>
+                                <div
+                                  style={{
+                                    fontWeight: 700,
+                                    color: "var(--ink)",
+                                    whiteSpace: "nowrap",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                  }}
+                                >
                                   {msg.fromName || msg.fromAddress}
                                   {msg.fromName && msg.fromName !== msg.fromAddress && (
                                     <>
@@ -1305,7 +1318,15 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                                     </span>
                                   )}
                                 </div>
-                                <div style={{ fontSize: "0.82rem", color: "var(--ink-soft)", overflowWrap: "anywhere", wordBreak: "break-word" }}>
+                                <div
+                                  style={{
+                                    fontSize: "0.82rem",
+                                    color: "var(--ink-soft)",
+                                    whiteSpace: "nowrap",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                  }}
+                                >
                                   To: {toList.map((p) => p.email).join(", ")}
                                   {ccList.length > 0 && ` · Cc: ${ccList.map((p) => p.email).join(", ")}`}
                                 </div>
@@ -1313,6 +1334,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                             </div>
                             <div
                               onClick={(e) => e.stopPropagation()}
+                              className={msg.isDraft ? undefined : "bp-hide-mobile"}
                               style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexShrink: 0 }}
                             >
                               <span className="mono" style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
