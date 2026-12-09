@@ -1170,14 +1170,14 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                           </span>
                         </div>
 
-                        {/* Row Hover Quick Actions (desktop) + Timestamp (always visible on mobile) */}
+                        {/* Row Hover Quick Actions (desktop overlay, zero layout shift) + Timestamp */}
                         {hovered && (
-                          <div className="bp-thread-meta bp-hide-mobile" style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                          <div className="bp-thread-hover-actions bp-hide-mobile">
                             <button
                               type="button"
                               onClick={() => void runBulkAction("archive", [t.id])}
                               className="bp-btn bp-btn-ghost"
-                              style={{ minHeight: "1.8rem", padding: "0.2rem 0.4rem" }}
+                              style={{ minHeight: "1.65rem", height: "1.65rem", padding: "0 0.35rem" }}
                               title="Archive"
                             >
                               <Archive size={14} />
@@ -1186,7 +1186,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               type="button"
                               onClick={() => void runBulkAction("trash", [t.id])}
                               className="bp-btn bp-btn-ghost"
-                              style={{ minHeight: "1.8rem", padding: "0.2rem 0.4rem" }}
+                              style={{ minHeight: "1.65rem", height: "1.65rem", padding: "0 0.35rem" }}
                               title="Delete"
                             >
                               <Trash2 size={14} />
@@ -1200,7 +1200,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                                 )
                               }
                               className="bp-btn bp-btn-ghost"
-                              style={{ minHeight: "1.8rem", padding: "0.2rem 0.4rem" }}
+                              style={{ minHeight: "1.65rem", height: "1.65rem", padding: "0 0.35rem" }}
                               title={t.isUnread ? "Mark read" : "Mark unread"}
                             >
                               <MailOpen size={14} />
@@ -1208,7 +1208,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                           </div>
                         )}
                         <div
-                          className={hovered ? "bp-thread-meta bp-show-mobile-flex" : "bp-thread-meta"}
+                          className="bp-thread-meta"
                           style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}
                         >
                           {t.hasAttachments && <Paperclip size={14} color="#4b5b6b" />}

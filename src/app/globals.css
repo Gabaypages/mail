@@ -481,13 +481,36 @@ a:hover {
 }
 
 .bp-thread-row {
+  position: relative;
   display: grid;
   grid-template-columns: 28px 28px 200px minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.62rem 1rem;
+  padding: 0.55rem 1rem;
+  min-height: 42px;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
+}
+
+@media (min-width: 641px) {
+  .bp-thread-row:hover {
+    background-color: var(--surface-muted) !important;
+    box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line), 0 1px 3px rgba(1, 28, 61, 0.12);
+    z-index: 2;
+  }
+}
+
+.bp-thread-hover-actions {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  background-color: var(--surface-muted);
+  padding-left: 0.75rem;
+  z-index: 3;
 }
 
 .bp-thread-sender {
