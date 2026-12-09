@@ -59,6 +59,7 @@ interface RichComposeModalProps {
   initialCc?: string;
   initialSubject?: string;
   initialHtml?: string;
+  initialQuotedHtml?: string;
   inReplyTo?: string;
   references?: string[];
   onClose: () => void;
@@ -75,6 +76,7 @@ export function RichComposeModal({
   initialCc = "",
   initialSubject = "",
   initialHtml = "",
+  initialQuotedHtml = "",
   inReplyTo,
   references,
   onClose,
@@ -98,6 +100,8 @@ export function RichComposeModal({
   const [scheduledAt, setScheduledAt] = useState<string>("");
   const [showSchedule, setShowSchedule] = useState(false);
   const [includeSignature, setIncludeSignature] = useState(true);
+  const [includeQuoted, setIncludeQuoted] = useState(Boolean(initialQuotedHtml));
+  const [showQuotedPreview, setShowQuotedPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -190,6 +194,10 @@ export function RichComposeModal({
       includeSignature && activeSignatureHtml
         ? `<br/><div class="bp-signature">${activeSignatureHtml}</div>`
         : "";
+    const quoteBlock =
+      includeQuoted && initialQuotedHtml
+        ? `<br/>${initialQuotedHtml}`
+        : "";
 
     onQueueSend({
       mailboxId: selectedMailboxId,
@@ -197,7 +205,7 @@ export function RichComposeModal({
       cc: cc || undefined,
       bcc: bcc || undefined,
       subject: subject || "(No subject)",
-      htmlBody: `${editor.getHTML()}${sigBlock}`,
+      htmlBody: `${editor.getHTML()}${sigBlock}${quoteBlock}`,
       textBody: editor.getText(),
       inReplyTo,
       references,
@@ -566,6 +574,68 @@ export function RichComposeModal({
                 style={{ transform: "scale(0.88)", transformOrigin: "top left" }}
                 dangerouslySetInnerHTML={{ __html: activeSignatureHtml }}
               />
+            </div>
+          )}
+
+          {/* Intact Quoted Thread History (Gmail-style collapsible below signature) */}
+          {includeQuoted && initialQuotedHtml && (
+            <div
+              style={{
+                borderTop: "1px dashed var(--line)",
+                padding: "0.5rem 0.75rem",
+                backgroundColor: "var(--bg)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+                <button
+                  type="button"
+                  onClick={() => setShowQuotedPreview((v) => !v)}
+                  className="bp-btn bp-btn-ghost"
+                  style={{
+                    minHeight: "1.6rem",
+                    padding: "0.15rem 0.6rem",
+                    fontSize: "0.78rem",
+                    color: "var(--ink-soft)",
+                    border: "1px solid var(--line)",
+                    backgroundColor: "var(--paper)",
+                  }}
+                  title={showQuotedPreview ? "Hide quoted text" : "Show quoted text"}
+                >
+                  ••• {showQuotedPreview ? "Hide quoted text" : "Show quoted text"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIncludeQuoted(false)}
+                  title="Remove quoted text"
+                  style={{
+                    background: "var(--paper)",
+                    border: "1px solid var(--line)",
+                    borderRadius: "9999px",
+                    width: "20px",
+                    height: "20px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    color: "var(--ink-soft)",
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+              {showQuotedPreview && (
+                <div
+                  className="bp-email-body"
+                  style={{
+                    marginTop: "0.55rem",
+                    maxHeight: "180px",
+                    overflowY: "auto",
+                    fontSize: "0.84rem",
+                    lineHeight: 1.5,
+                  }}
+                  dangerouslySetInnerHTML={{ __html: initialQuotedHtml }}
+                />
+              )}
             </div>
           )}
         </div>

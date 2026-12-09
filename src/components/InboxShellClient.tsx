@@ -136,6 +136,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     cc?: string;
     subject?: string;
     html?: string;
+    quotedHtml?: string;
     inReplyTo?: string;
     references?: string[];
   }>({});
@@ -339,7 +340,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     const bodyHtml = msg.htmlBody
       ? msg.htmlBody
       : `<pre style="white-space:pre-wrap;font-family:inherit;margin:0;">${escapeHtml(msg.textBody ?? "")}</pre>`;
-    return `<p></p><p>On ${escapeHtml(dateStr)}, ${sender} wrote:</p><blockquote>${bodyHtml}</blockquote>`;
+    return `<div class="gmail_quote"><div style="color:#4b5b6b;font-size:0.85em;margin-bottom:0.4rem;">On ${escapeHtml(dateStr)}, ${sender} wrote:</div><blockquote style="margin:0 0 0 0.8ex;border-left:2px solid #96b4d9;padding-left:1ex;">${bodyHtml}</blockquote></div>`;
   }
 
   function buildNextReferences(msg: MessageItem): string[] | undefined {
@@ -363,7 +364,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
       subject: msg.subject.toLowerCase().startsWith("re:")
         ? msg.subject
         : `Re: ${msg.subject}`,
-      html: buildReplyQuoteHtml(msg),
+      quotedHtml: buildReplyQuoteHtml(msg),
       inReplyTo: msg.messageIdHeader ?? undefined,
       references: buildNextReferences(msg),
     });
@@ -394,7 +395,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
       subject: msg.subject.toLowerCase().startsWith("re:")
         ? msg.subject
         : `Re: ${msg.subject}`,
-      html: buildReplyQuoteHtml(msg),
+      quotedHtml: buildReplyQuoteHtml(msg),
       inReplyTo: msg.messageIdHeader ?? undefined,
       references: buildNextReferences(msg),
     });
@@ -1497,6 +1498,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
           initialCc={composeInit.cc}
           initialSubject={composeInit.subject}
           initialHtml={composeInit.html}
+          initialQuotedHtml={composeInit.quotedHtml}
           inReplyTo={composeInit.inReplyTo}
           references={composeInit.references}
           onClose={() => {
