@@ -6,7 +6,13 @@ export interface SignatureTemplateFields {
   website: string;
   privacyNotice: string;
   logoUrl?: string;
+  facebookUrl?: string;
+  messengerUrl?: string;
 }
+
+export const DEFAULT_FACEBOOK_URL =
+  "https://www.facebook.com/profile.php?id=61596354275679";
+export const DEFAULT_MESSENGER_URL = "https://m.me/61596354275679";
 
 export const DEFAULT_PRIVACY_NOTICE =
   "PRIVACY NOTICE: In compliance with the Philippine Data Privacy Act of 2012, any personal details you share in this communication are strictly kept confidential and processed solely by the Better Pangasinan team.";
@@ -23,9 +29,16 @@ function escapeHtml(str: string): string {
  * Generates an email-client-safe HTML table signature matching Better Pangasinan branding.
  */
 export function buildSignatureHtml(fields: SignatureTemplateFields): string {
-  const logoSrc =
-    fields.logoUrl ||
-    `${process.env.NEXT_PUBLIC_APP_URL || "https://mail.betterpangasinan.org"}/logo.png`;
+  const baseOrigin =
+    fields.logoUrl?.replace(/\/logo\.png$/, "") ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    "https://mail.betterpangasinan.org";
+  const logoSrc = fields.logoUrl || `${baseOrigin}/logo.png`;
+  const fbIconSrc = `${baseOrigin}/icons/facebook.png`;
+  const msgIconSrc = `${baseOrigin}/icons/messenger.png`;
+
+  const fbUrl = escapeHtml(fields.facebookUrl?.trim() || DEFAULT_FACEBOOK_URL);
+  const msgUrl = escapeHtml(fields.messengerUrl?.trim() || DEFAULT_MESSENGER_URL);
 
   const name = escapeHtml(fields.name.trim() || "BETTER PANGASINAN");
   const role = escapeHtml(fields.role.trim() || "Independent Civic Technology | Better Pangasinan");
@@ -48,8 +61,14 @@ export function buildSignatureHtml(fields: SignatureTemplateFields): string {
         ${phone ? `<span style="margin-right: 12px;">&#9742; ${phone}</span>` : ""}
         ${email ? `<span>&#9993; <a href="mailto:${email}" style="color: #01407f; text-decoration: none;">${email}</a></span>` : ""}
       </div>
-      <div style="font-size: 12px; margin-top: 4px;">
-        &#128279; <a href="${websiteHref}" style="color: #1a6fd1; text-decoration: none; font-weight: 600;">${website}</a>
+      <div style="font-size: 12px; margin-top: 5px;">
+        <a href="${fbUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block; vertical-align: middle; margin-right: 6px;">
+          <img src="${escapeHtml(fbIconSrc)}" alt="Facebook" width="16" height="16" style="display: block; width: 16px; height: 16px;" />
+        </a>
+        <a href="${msgUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block; vertical-align: middle; margin-right: 10px;">
+          <img src="${escapeHtml(msgIconSrc)}" alt="Messenger" width="16" height="16" style="display: block; width: 16px; height: 16px;" />
+        </a>
+        <span style="vertical-align: middle;">&#128279; <a href="${websiteHref}" style="color: #1a6fd1; text-decoration: none; font-weight: 600;">${website}</a></span>
       </div>
       <div style="border-top: 1px solid #dbe3ec; margin-top: 10px; padding-top: 8px; font-size: 10.5px; line-height: 1.45; color: #4b5b6b;">
         ${privacy}
