@@ -323,25 +323,80 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     setComposeOpen(true);
   }
 
-  function openReply(msg: MessageItem) {
-    const replyTarget =
-      msg.direction === "inbound"
-        ? msg.fromAddress
-        : (JSON.parse(msg.toJson) as Array<{ email: string }>)[0]?.email ?? "";
+  function escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function buildReplyQuoteHtml(msg: MessageItem): string {
+    const sender = msg.fromName
+      ? `${escapeHtml(msg.fromName)} &lt;${escapeHtml(msg.fromAddress)}&gt;`
+      : escapeHtml(msg.fromAddress);
+    const dateStr = new Date(msg.createdAt * 1000).toLocaleString();
+    const bodyHtml = msg.htmlBody
+      ? msg.htmlBody
+      : `<pre style="white-space:pre-wrap;font-family:inherit;margin:0;">${escapeHtml(msg.textBody ?? "")}</pre>`;
+    return `<p></p><p>On ${escapeHtml(dateStr)}, ${sender} wrote:</p><blockquote>${bodyHtml}</blockquote>`;
+  }
+
+  function buildNextReferences(msg: MessageItem): string[] | undefined {
     const existingRefs = msg.referencesJson
       ? (JSON.parse(msg.referencesJson) as string[])
       : [];
     const nextRefs = msg.messageIdHeader
       ? [...existingRefs, msg.messageIdHeader]
       : existingRefs;
+    return nextRefs.length > 0 ? nextRefs : undefined;
+  }
+
+  function openReply(msg: MessageItem) {
+    const replyTarget =
+      msg.direction === "inbound"
+        ? msg.fromAddress
+        : (JSON.parse(msg.toJson) as Array<{ email: string }>)[0]?.email ?? "";
 
     setComposeInit({
       to: replyTarget,
       subject: msg.subject.toLowerCase().startsWith("re:")
         ? msg.subject
         : `Re: ${msg.subject}`,
+      html: buildReplyQuoteHtml(msg),
       inReplyTo: msg.messageIdHeader ?? undefined,
-      references: nextRefs.length > 0 ? nextRefs : undefined,
+      references: buildNextReferences(msg),
+    });
+    setComposeOpen(true);
+  }
+
+  function openReplyAll(msg: MessageItem) {
+    const toList = JSON.parse(msg.toJson) as Array<{ email: string }>;
+    const ccList = msg.ccJson
+      ? (JSON.parse(msg.ccJson) as Array<{ email: string }>)
+      : [];
+    const allRecipients = [
+      msg.fromAddress,
+      ...toList.map((p) => p.email),
+    ]
+      .filter((e) => e !== activeMailbox?.address)
+      .filter((v, idx, arr) => arr.indexOf(v) === idx)
+      .join(", ");
+    const ccRecipients = ccList
+      .map((p) => p.email)
+      .filter((e) => e !== activeMailbox?.address)
+      .filter((v, idx, arr) => arr.indexOf(v) === idx)
+      .join(", ");
+
+    setComposeInit({
+      to: allRecipients,
+      cc: ccRecipients,
+      subject: msg.subject.toLowerCase().startsWith("re:")
+        ? msg.subject
+        : `Re: ${msg.subject}`,
+      html: buildReplyQuoteHtml(msg),
+      inReplyTo: msg.messageIdHeader ?? undefined,
+      references: buildNextReferences(msg),
     });
     setComposeOpen(true);
   }
@@ -1293,31 +1348,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               {(toList.length > 1 || ccList.length > 0) && (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    const allRecipients = [
-                                      msg.fromAddress,
-                                      ...toList.map((p) => p.email),
-                                    ]
-                                      .filter((e) => e !== activeMailbox?.address)
-                                      .filter((v, idx, arr) => arr.indexOf(v) === idx)
-                                      .join(", ");
-                                    const existingRefs = msg.referencesJson
-                                      ? (JSON.parse(msg.referencesJson) as string[])
-                                      : [];
-                                    const nextRefs = msg.messageIdHeader
-                                      ? [...existingRefs, msg.messageIdHeader]
-                                      : existingRefs;
-                                    setComposeInit({
-                                      to: allRecipients,
-                                      cc: ccList.map((p) => p.email).join(", "),
-                                      subject: msg.subject.toLowerCase().startsWith("re:")
-                                        ? msg.subject
-                                        : `Re: ${msg.subject}`,
-                                      inReplyTo: msg.messageIdHeader ?? undefined,
-                                      references: nextRefs.length > 0 ? nextRefs : undefined,
-                                    });
-                                    setComposeOpen(true);
-                                  }}
+                                  onClick={() => openReplyAll(msg)}
                                   className="bp-btn bp-btn-ghost"
                                   style={{ minHeight: "2rem", padding: "0.25rem 0.55rem" }}
                                   title="Reply All"
@@ -1407,21 +1438,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                   {(latestCc.length > 0 || latestTo.length > 1) && (
                     <button
                       type="button"
-                      onClick={() => {
-                        const allTargets = [
-                          latestMsg.fromAddress,
-                          ...latestTo.map((r) => r.email),
-                          ...latestCc.map((r) => r.email),
-                        ].filter((addr) => addr !== activeMailbox?.address);
-                        setComposeInit({
-                          to: Array.from(new Set(allTargets)).join(", "),
-                          subject: latestMsg.subject.toLowerCase().startsWith("re:")
-                            ? latestMsg.subject
-                            : `Re: ${latestMsg.subject}`,
-                          inReplyTo: latestMsg.messageIdHeader ?? undefined,
-                        });
-                        setComposeOpen(true);
-                      }}
+                      onClick={() => openReplyAll(latestMsg)}
                       className="bp-btn bp-btn-outline"
                       style={{ flex: 1, minHeight: "2.45rem", fontSize: "0.86rem", justifyContent: "center" }}
                     >

@@ -443,6 +443,14 @@ a:hover {
   height: auto;
 }
 
+.bp-email-body blockquote,
+.ProseMirror blockquote {
+  margin: 0.5rem 0 0.5rem 0.25rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line-strong);
+  color: var(--ink-soft);
+}
+
 .bp-thread-row {
   display: grid;
   grid-template-columns: 28px 28px minmax(0, 1fr) auto;
