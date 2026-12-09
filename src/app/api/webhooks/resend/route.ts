@@ -242,8 +242,8 @@ async function handleInboundEmail(resendEmailId: string, now: number) {
       createdAt: now,
     });
 
-    // Store attachments in Cloudflare R2
-    if (email.attachments && email.attachments.length > 0) {
+    // Store attachments in Cloudflare R2 (when configured)
+    if (r2 && email.attachments && email.attachments.length > 0) {
       for (const att of email.attachments) {
         if (!att.download_url) continue;
         const attRes = await fetch(att.download_url);

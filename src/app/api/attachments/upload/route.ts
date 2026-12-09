@@ -31,6 +31,12 @@ export async function POST(req: Request) {
   }
 
   const r2 = await getR2Bucket();
+  if (!r2) {
+    return NextResponse.json(
+      { error: "Attachment storage (R2) is not configured yet." },
+      { status: 503 }
+    );
+  }
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const r2Key = `outbound/${mailbox.id}/${crypto.randomUUID()}-${safeName}`;
   const buffer = await file.arrayBuffer();

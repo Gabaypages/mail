@@ -110,17 +110,19 @@ export async function POST(req: Request) {
   const resendAttachments: Array<{ filename: string; content: Buffer }> = [];
   if (r2Attachments.length > 0) {
     const r2 = await getR2Bucket();
-    for (const att of r2Attachments) {
-      if (!att.r2Key.startsWith(`outbound/${mailbox.id}/`)) {
-        return NextResponse.json({ error: "Invalid attachment key" }, { status: 403 });
-      }
-      const obj = await r2.get(att.r2Key);
-      if (obj) {
-        const arrBuf = await obj.arrayBuffer();
-        resendAttachments.push({
-          filename: att.filename,
-          content: Buffer.from(arrBuf),
-        });
+    if (r2) {
+      for (const att of r2Attachments) {
+        if (!att.r2Key.startsWith(`outbound/${mailbox.id}/`)) {
+          return NextResponse.json({ error: "Invalid attachment key" }, { status: 403 });
+        }
+        const obj = await r2.get(att.r2Key);
+        if (obj) {
+          const arrBuf = await obj.arrayBuffer();
+          resendAttachments.push({
+            filename: att.filename,
+            content: Buffer.from(arrBuf),
+          });
+        }
       }
     }
   }

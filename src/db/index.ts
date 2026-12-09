@@ -9,5 +9,5 @@ export async function getDb() {
 
 export async function getR2Bucket() {
   const { env } = await getCloudflareContext({ async: true });
-  return env.R2_BUCKET;
+  return env.R2_BUCKET ?? null;
 }

@@ -37,6 +37,12 @@ export async function GET(
   }
 
   const r2 = await getR2Bucket();
+  if (!r2) {
+    return NextResponse.json(
+      { error: "Attachment storage (R2) is not configured yet." },
+      { status: 503 }
+    );
+  }
   const obj = await r2.get(att.r2Key);
   if (!obj) {
     return NextResponse.json({ error: "File missing from R2" }, { status: 404 });

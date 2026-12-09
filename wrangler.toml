@@ -9,6 +9,7 @@ database_name = "mail-betterpangasinan-db"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "drizzle"
 
-[[r2_buckets]]
-binding = "R2_BUCKET"
-bucket_name = "mail-betterpangasinan-attachments"
+# Enable once R2 is activated on Cloudflare:
+# [[r2_buckets]]
+# binding = "R2_BUCKET"
+# bucket_name = "mail-betterpangasinan-attachments"
