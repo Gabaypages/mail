@@ -443,6 +443,15 @@ a:hover {
   height: auto;
 }
 
+.bp-email-body .bp-signature td:first-child {
+  width: 112px;
+  min-width: 112px;
+}
+
+.bp-email-body .bp-signature td:first-child img {
+  max-width: none !important;
+}
+
 .bp-email-body table {
   max-width: 100% !important;
   height: auto !important;
@@ -527,6 +536,16 @@ a:hover {
 }
 
 @media (max-width: 640px) {
+  .bp-email-body .bp-signature td:first-child {
+    width: 76px !important;
+    min-width: 76px !important;
+  }
+
+  .bp-email-body .bp-signature td:first-child img {
+    width: 64px !important;
+    height: 64px !important;
+  }
+
   .bp-reader-scroll {
     padding: 0.75rem !important;
   }
