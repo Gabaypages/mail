@@ -262,6 +262,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         setThreads((prev) =>
           prev.map((t) => (t.id === threadId ? { ...t, isUnread: false } : t))
         );
+        void fetchCounts();
       }
     } finally {
       setLoadingThread(false);
@@ -1104,7 +1105,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                           }}
                         >
                           <span>{t.senderLabel || "—"}</span>
-                          {t.messageCount > 1 && (
+                          {t.isUnread && t.messageCount > 1 && (
                             <span
                               style={{
                                 fontSize: "0.75rem",
@@ -1155,7 +1156,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                           >
                             {t.subject}
                           </span>
-                          {t.messageCount > 1 && (
+                          {t.isUnread && t.messageCount > 1 && (
                             <span className="bp-badge bp-badge-blue bp-show-mobile-inline" style={{ marginLeft: "0.4rem" }}>
                               {t.messageCount}
                             </span>

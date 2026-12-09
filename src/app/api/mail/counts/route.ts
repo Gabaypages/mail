@@ -72,6 +72,7 @@ export async function GET(req: Request) {
               and(
                 inArray(threads.mailboxId, accessibleIds),
                 eq(threads.folder, "inbox"),
+                eq(threads.isUnread, true),
                 inArray(threads.id, allInboundIds)
               )
             )
@@ -89,7 +90,25 @@ export async function GET(req: Request) {
               and(
                 eq(threads.mailboxId, mailboxId),
                 eq(threads.folder, "inbox"),
+                eq(threads.isUnread, true),
                 inArray(threads.id, mbxInboundIds)
+              )
+            )
+            .get()
+        )?.count ?? 0
+      : 0;
+
+  const sentCount =
+    sentIds.length > 0
+      ? (
+          await db
+            .select({ count: sql<number>`count(*)` })
+            .from(threads)
+            .where(
+              and(
+                eq(threads.mailboxId, mailboxId),
+                eq(threads.isUnread, true),
+                inArray(threads.id, sentIds)
               )
             )
             .get()
@@ -100,27 +119,27 @@ export async function GET(req: Request) {
     db
       .select({ count: sql<number>`count(*)` })
       .from(threads)
-      .where(and(eq(threads.mailboxId, mailboxId), eq(threads.isStarred, true)))
+      .where(and(eq(threads.mailboxId, mailboxId), eq(threads.isStarred, true), eq(threads.isUnread, true)))
       .get(),
     db
       .select({ count: sql<number>`count(*)` })
       .from(threads)
-      .where(and(eq(threads.mailboxId, mailboxId), isNotNull(threads.snoozedUntil)))
+      .where(and(eq(threads.mailboxId, mailboxId), isNotNull(threads.snoozedUntil), eq(threads.isUnread, true)))
       .get(),
     db
       .select({ count: sql<number>`count(*)` })
       .from(threads)
-      .where(eq(threads.mailboxId, mailboxId))
+      .where(and(eq(threads.mailboxId, mailboxId), eq(threads.isUnread, true)))
       .get(),
     db
       .select({ count: sql<number>`count(*)` })
       .from(threads)
-      .where(and(eq(threads.mailboxId, mailboxId), eq(threads.folder, "spam")))
+      .where(and(eq(threads.mailboxId, mailboxId), eq(threads.folder, "spam"), eq(threads.isUnread, true)))
       .get(),
     db
       .select({ count: sql<number>`count(*)` })
       .from(threads)
-      .where(and(eq(threads.mailboxId, mailboxId), eq(threads.folder, "trash")))
+      .where(and(eq(threads.mailboxId, mailboxId), eq(threads.folder, "trash"), eq(threads.isUnread, true)))
       .get(),
   ]);
 
@@ -130,7 +149,7 @@ export async function GET(req: Request) {
       inbox: primaryCount,
       starred: starredRow?.count ?? 0,
       snoozed: snoozedRow?.count ?? 0,
-      sent: sentIds.length,
+      sent: sentCount,
       drafts: draftIds.length,
       archive: archiveRow?.count ?? 0,
       spam: spamRow?.count ?? 0,
