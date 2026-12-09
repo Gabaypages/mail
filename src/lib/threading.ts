@@ -84,7 +84,7 @@ export async function findOrCreateThread({
       .where(eq(threads.id, existingThreadId))
       .get();
 
-    if (current) {
+    if (current && current.folder !== "trash" && current.folder !== "spam") {
       await db
         .update(threads)
         .set({
