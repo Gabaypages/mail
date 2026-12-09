@@ -433,6 +433,16 @@ a:hover {
 }
 
 @media (max-width: 768px) {
+  /* Prevent iOS Safari auto-zoom when focusing inputs/selects/contenteditable */
+  input,
+  textarea,
+  select,
+  [contenteditable="true"],
+  .bp-input,
+  .bp-clerk-input {
+    font-size: 16px !important;
+  }
+
   .bp-app-grid {
     grid-template-columns: minmax(0, 1fr);
     padding: 0.65rem;
@@ -471,12 +481,15 @@ a:hover {
     transform: none !important;
     width: 100% !important;
     max-width: 100% !important;
+    max-height: 92dvh !important;
     border-radius: 1rem 1rem 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .bp-compose-modal--expanded {
     top: 0 !important;
     height: 100dvh !important;
+    max-height: 100dvh !important;
     border-radius: 0 !important;
     display: flex !important;
     flex-direction: column !important;
@@ -484,7 +497,7 @@ a:hover {
 
   .bp-fab-compose {
     right: 1rem !important;
-    bottom: 1rem !important;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

@@ -303,6 +303,7 @@ export function RichComposeModal({
           gap: "0.5rem",
           flex: 1,
           minHeight: 0,
+          overflowY: "auto",
         }}
       >
         {errorMsg && (

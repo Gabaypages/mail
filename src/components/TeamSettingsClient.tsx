@@ -305,7 +305,7 @@ export function TeamSettingsClient({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
                 gap: "0.7rem",
                 padding: "0.9rem",
                 backgroundColor: "var(--bg)",
@@ -462,7 +462,7 @@ export function TeamSettingsClient({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
                 gap: "1.5rem",
                 marginBottom: "1.75rem",
               }}

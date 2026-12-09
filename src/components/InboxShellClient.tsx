@@ -764,7 +764,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                 <span>{splitPane ? "Split View" : "List View"}</span>
               </button>
               {activeMailbox && (
-                <span className="bp-badge bp-badge-blue mono">
+                <span className="bp-badge bp-badge-blue mono bp-hide-mobile">
                   {activeMailbox.address}
                 </span>
               )}

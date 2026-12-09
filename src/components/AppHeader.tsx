@@ -26,7 +26,7 @@ export function AppHeader({
         zIndex: 30,
         backgroundColor: "var(--paper)",
         borderBottom: "3px solid var(--blue-deep)",
-        padding: "0.65rem 1.25rem",
+        padding: "0.6rem 0.85rem",
       }}
     >
       <div
@@ -34,7 +34,7 @@ export function AppHeader({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: "1rem",
+          gap: "0.65rem",
           maxWidth: "100%",
         }}
       >
@@ -92,6 +92,7 @@ export function AppHeader({
         <div
           style={{
             flex: 1,
+            minWidth: 0,
             maxWidth: "42rem",
             position: "relative",
             display: "flex",
@@ -102,7 +103,7 @@ export function AppHeader({
             size={17}
             style={{
               position: "absolute",
-              left: "0.9rem",
+              left: "0.85rem",
               color: "var(--ink-soft)",
               pointerEvents: "none",
             }}
@@ -111,20 +112,21 @@ export function AppHeader({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
-            placeholder="Search mail (e.g. from:support@ has:attachment is:unread)"
+            placeholder="Search mail"
             className="bp-input"
             style={{
-              paddingLeft: "2.5rem",
-              paddingRight: "2.5rem",
+              paddingLeft: "2.35rem",
+              paddingRight: "1rem",
               backgroundColor: "var(--bg)",
               borderColor: "var(--line)",
               borderRadius: "var(--radius-pill)",
-              minHeight: "2.55rem",
+              minHeight: "2.5rem",
               fontSize: "0.9rem",
             }}
           />
           <SlidersHorizontal
             size={16}
+            className="bp-hide-mobile"
             style={{
               position: "absolute",
               right: "0.9rem",
