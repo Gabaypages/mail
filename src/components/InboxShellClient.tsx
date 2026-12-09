@@ -469,12 +469,46 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
+  const swipeStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const allSelected = threads.length > 0 && selectedIds.length === threads.length;
   const showList = !activeThread || splitPane;
   const showReader = Boolean(activeThread);
+  const mobileReaderMode = showReader && !splitPane;
 
   return (
     <div
+      onTouchStart={(e) => {
+        if (e.touches.length !== 1 || typeof window === "undefined" || window.innerWidth > 768) {
+          swipeStartRef.current = null;
+          return;
+        }
+        const touch = e.touches[0];
+        const target = e.target as HTMLElement | null;
+        const emailBody = target?.closest?.(".bp-email-body") as HTMLElement | null;
+        if (emailBody && emailBody.scrollWidth > emailBody.clientWidth && touch.clientX > 36) {
+          swipeStartRef.current = null;
+          return;
+        }
+        swipeStartRef.current = {
+          x: touch.clientX,
+          y: touch.clientY,
+          time: Date.now(),
+        };
+      }}
+      onTouchEnd={(e) => {
+        const start = swipeStartRef.current;
+        swipeStartRef.current = null;
+        if (!start || mobileMenuOpen || e.changedTouches.length !== 1) return;
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        const dt = Date.now() - start.time;
+        if (dt < 600 && dx > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (start.x <= 48 || !activeThread) {
+            setMobileMenuOpen(true);
+          }
+        }
+      }}
       style={{
         minHeight: "100vh",
         display: "flex",
@@ -487,6 +521,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onMenuToggle={() => setMobileMenuOpen(true)}
+        className={mobileReaderMode ? "bp-hide-header-mobile" : undefined}
       />
 
       <MobileSidebarDrawer
@@ -551,7 +586,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         </div>
       )}
 
-      <div className="bp-app-grid">
+      <div className={mobileReaderMode ? "bp-app-grid bp-app-grid-reader-mobile" : "bp-app-grid"}>
         {/* Left Navigation Rail */}
         <MailSidebar
           mailboxes={mailboxes}
@@ -573,7 +608,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
 
         {/* Main Workspace */}
         <main
-          className="bp-card"
+          className={mobileReaderMode ? "bp-card bp-reader-main-mobile" : "bp-card"}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -584,6 +619,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         >
           {/* Toolbar */}
           <div
+            className={mobileReaderMode ? "bp-toolbar-sticky-mobile" : undefined}
             style={{
               display: "flex",
               alignItems: "center",

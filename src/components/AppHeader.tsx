@@ -10,16 +10,19 @@ interface AppHeaderProps {
   searchQuery?: string;
   onSearchChange?: (q: string) => void;
   onMenuToggle?: () => void;
+  className?: string;
 }
 
 export function AppHeader({
   searchQuery = "",
   onSearchChange,
   onMenuToggle,
+  className,
 }: AppHeaderProps) {
 
   return (
     <header
+      className={className}
       style={{
         position: "sticky",
         top: 0,

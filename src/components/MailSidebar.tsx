@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -362,11 +362,32 @@ export function MobileSidebarDrawer({
   onClose,
   ...sidebarProps
 }: MailSidebarProps & { open: boolean; onClose: () => void }) {
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+
   if (!open) return null;
 
   return (
     <div
       onClick={onClose}
+      onTouchStart={(e) => {
+        if (e.touches.length !== 1) return;
+        touchStartRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+          time: Date.now(),
+        };
+      }}
+      onTouchEnd={(e) => {
+        const start = touchStartRef.current;
+        touchStartRef.current = null;
+        if (!start || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        const dt = Date.now() - start.time;
+        if (dt < 600 && dx < -50 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          onClose();
+        }
+      }}
       style={{
         position: "fixed",
         inset: 0,

@@ -519,6 +519,33 @@ a:hover {
   .bp-header-brand {
     display: none !important;
   }
+
+  .bp-hide-header-mobile {
+    display: none !important;
+  }
+
+  .bp-app-grid.bp-app-grid-reader-mobile {
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  .bp-reader-main-mobile {
+    overflow: visible !important;
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-top: none !important;
+    min-height: 100dvh !important;
+  }
+
+  .bp-toolbar-sticky-mobile {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 35 !important;
+    padding-top: max(0.55rem, env(safe-area-inset-top, 0px)) !important;
+    background-color: var(--paper) !important;
+    box-shadow: 0 2px 8px rgba(1, 28, 61, 0.08);
+  }
 }
 
 @media (max-width: 540px) {
