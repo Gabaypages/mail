@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Archive,
   ArrowLeft,
+  Check,
   Clock,
   Columns2,
   Forward,
@@ -905,6 +906,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                       >
                         <input
                           type="checkbox"
+                          className="bp-thread-checkbox"
                           checked={checked}
                           onChange={(e) =>
                             setSelectedIds((prev) =>
@@ -917,6 +919,30 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                         />
                         <button
                           type="button"
+                          className="bp-mobile-avatar-select"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedIds((prev) =>
+                              checked
+                                ? prev.filter((id) => id !== t.id)
+                                : [...prev, t.id]
+                            );
+                          }}
+                          style={{
+                            backgroundColor: checked ? "var(--blue-deep)" : "var(--blue-soft)",
+                            color: checked ? "#ffffff" : "var(--blue-deep)",
+                          }}
+                          aria-label={`Select ${t.subject}`}
+                        >
+                          {checked ? (
+                            <Check size={16} strokeWidth={2.75} />
+                          ) : (
+                            (t.subject.trim().match(/[A-Za-z0-9]/)?.[0] ?? "M").toUpperCase()
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="bp-thread-star-btn"
                           onClick={() =>
                             void runBulkAction(t.isStarred ? "unstar" : "star", [t.id])
                           }
@@ -1334,6 +1360,63 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
               </div>
             )}
           </div>
+
+          {mobileReaderMode &&
+            threadMessages.length > 0 &&
+            activeMailbox?.memberRole !== "viewer" && (() => {
+              const latestMsg = threadMessages[threadMessages.length - 1];
+              const latestTo = JSON.parse(latestMsg.toJson) as Array<{ email: string }>;
+              const latestCc = latestMsg.ccJson
+                ? (JSON.parse(latestMsg.ccJson) as Array<{ email: string }>)
+                : [];
+              return (
+                <div className="bp-mobile-reply-bar">
+                  <button
+                    type="button"
+                    onClick={() => openReply(latestMsg)}
+                    className="bp-btn bp-btn-outline"
+                    style={{ flex: 1, minHeight: "2.45rem", fontSize: "0.86rem", justifyContent: "center" }}
+                  >
+                    <Reply size={15} />
+                    <span>Reply</span>
+                  </button>
+                  {(latestCc.length > 0 || latestTo.length > 1) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allTargets = [
+                          latestMsg.fromAddress,
+                          ...latestTo.map((r) => r.email),
+                          ...latestCc.map((r) => r.email),
+                        ].filter((addr) => addr !== activeMailbox?.address);
+                        setComposeInit({
+                          to: Array.from(new Set(allTargets)).join(", "),
+                          subject: latestMsg.subject.toLowerCase().startsWith("re:")
+                            ? latestMsg.subject
+                            : `Re: ${latestMsg.subject}`,
+                          inReplyTo: latestMsg.messageIdHeader ?? undefined,
+                        });
+                        setComposeOpen(true);
+                      }}
+                      className="bp-btn bp-btn-outline"
+                      style={{ flex: 1, minHeight: "2.45rem", fontSize: "0.86rem", justifyContent: "center" }}
+                    >
+                      <ReplyAll size={15} />
+                      <span>Reply all</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openForward(latestMsg)}
+                    className="bp-btn bp-btn-outline"
+                    style={{ flex: 1, minHeight: "2.45rem", fontSize: "0.86rem", justifyContent: "center" }}
+                  >
+                    <Forward size={15} />
+                    <span>Forward</span>
+                  </button>
+                </div>
+              );
+            })()}
         </main>
       </div>
 
@@ -1342,7 +1425,11 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         <button
           type="button"
           onClick={openNewCompose}
-          className="bp-btn bp-btn-primary bp-fab-compose"
+          className={
+            mobileReaderMode
+              ? "bp-btn bp-btn-primary bp-fab-compose bp-fab-compose--hidden-mobile"
+              : "bp-btn bp-btn-primary bp-fab-compose"
+          }
           style={{
             position: "fixed",
             right: "1.5rem",

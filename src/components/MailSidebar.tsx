@@ -364,13 +364,13 @@ export function MobileSidebarDrawer({
 }: MailSidebarProps & { open: boolean; onClose: () => void }) {
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
-  if (!open) return null;
-
   return (
     <div
+      aria-hidden={!open}
+      className={open ? "bp-drawer-backdrop bp-drawer-backdrop--open" : "bp-drawer-backdrop"}
       onClick={onClose}
       onTouchStart={(e) => {
-        if (e.touches.length !== 1) return;
+        if (!open || e.touches.length !== 1) return;
         touchStartRef.current = {
           x: e.touches[0].clientX,
           y: e.touches[0].clientY,
@@ -380,7 +380,7 @@ export function MobileSidebarDrawer({
       onTouchEnd={(e) => {
         const start = touchStartRef.current;
         touchStartRef.current = null;
-        if (!start || e.changedTouches.length !== 1) return;
+        if (!open || !start || e.changedTouches.length !== 1) return;
         const dx = e.changedTouches[0].clientX - start.x;
         const dy = e.changedTouches[0].clientY - start.y;
         const dt = Date.now() - start.time;
@@ -388,27 +388,10 @@ export function MobileSidebarDrawer({
           onClose();
         }
       }}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 80,
-        backgroundColor: "rgba(1, 28, 61, 0.45)",
-        display: "flex",
-      }}
     >
       <div
+        className={open ? "bp-drawer-panel bp-drawer-panel--open" : "bp-drawer-panel"}
         onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "min(290px, 84vw)",
-          height: "100%",
-          backgroundColor: "var(--bg)",
-          padding: "1rem",
-          overflowY: "auto",
-          boxShadow: "var(--shadow-card-hover)",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.85rem",
-        }}
       >
         <div
           style={{
