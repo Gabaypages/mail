@@ -15,6 +15,7 @@ interface FindOrCreateThreadParams {
   isUnread: boolean;
   timestamp: number;
   reopenArchived?: boolean;
+  initialFolder?: "inbox" | "archive";
 }
 
 export async function findOrCreateThread({
@@ -28,6 +29,7 @@ export async function findOrCreateThread({
   isUnread,
   timestamp,
   reopenArchived = true,
+  initialFolder = "inbox",
 }: FindOrCreateThreadParams): Promise<string> {
   const normalized = normalizeSubject(subject || "(No subject)");
 
@@ -114,7 +116,7 @@ export async function findOrCreateThread({
     hasAttachments,
     isUnread,
     isStarred: false,
-    folder: "inbox",
+    folder: initialFolder,
   });
 
   return newThreadId;

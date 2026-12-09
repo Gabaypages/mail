@@ -73,6 +73,7 @@ export async function POST(req: Request) {
     isUnread: false,
     timestamp: now,
     reopenArchived: false,
+    initialFolder: "archive",
   });
 
   const draftId = crypto.randomUUID();
