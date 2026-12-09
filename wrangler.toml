@@ -10,7 +10,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "mail-betterpangasinan-db"
-database_id = "0c33d0ba-d4f0-4c51-b262-58f90a12db2d"
+database_id = "c17205ea-e233-459a-a9bd-93f15f182fa5"
 migrations_dir = "drizzle"
 
 # Enable once R2 is activated on Cloudflare:
