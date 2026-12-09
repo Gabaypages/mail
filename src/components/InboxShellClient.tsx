@@ -169,9 +169,9 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     }
   }, [activeMailboxId]);
 
-  const fetchThreads = useCallback(async () => {
+  const fetchThreads = useCallback(async (opts?: { silent?: boolean }) => {
     if (!activeMailboxId) return;
-    setLoadingThreads(true);
+    if (!opts?.silent) setLoadingThreads(true);
     try {
       const params = new URLSearchParams({
         mailboxId: activeMailboxId,
@@ -183,10 +183,26 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
       const res = await fetch(`/api/mail/threads?${params.toString()}`);
       if (res.ok) {
         const data = (await res.json()) as { threads: ThreadItem[] };
-        setThreads(data.threads);
+        setThreads((prev) => {
+          if (
+            prev.length === data.threads.length &&
+            prev.every(
+              (t, idx) =>
+                t.id === data.threads[idx].id &&
+                t.lastMessageAt === data.threads[idx].lastMessageAt &&
+                t.isUnread === data.threads[idx].isUnread &&
+                t.isStarred === data.threads[idx].isStarred &&
+                t.messageCount === data.threads[idx].messageCount &&
+                t.folder === data.threads[idx].folder
+            )
+          ) {
+            return prev;
+          }
+          return data.threads;
+        });
       }
     } finally {
-      setLoadingThreads(false);
+      if (!opts?.silent) setLoadingThreads(false);
     }
   }, [activeMailboxId, activeFolder, activeLabelId, searchQuery]);
 
@@ -198,11 +214,11 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     void fetchCounts();
   }, [fetchLabels, fetchThreads, fetchCounts]);
 
-  // 30-second live inbox polling when tab is visible
+  // 30-second live inbox polling when tab is visible (silent, no loading flash)
   useEffect(() => {
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
-        void fetchThreads();
+        void fetchThreads({ silent: true });
         void fetchCounts();
       }
     }, 30000);
@@ -1009,12 +1025,13 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                             className="bp-thread-snippet"
                             style={{ color: "var(--ink-soft)", fontSize: "0.86rem" }}
                           >
-                            — {t.snippet}
+                            <span className="bp-hide-mobile">— </span>
+                            {t.snippet}
                           </span>
                         </div>
 
-                        {/* Row Hover Quick Actions OR Timestamp */}
-                        {hovered ? (
+                        {/* Row Hover Quick Actions (desktop) + Timestamp (always visible on mobile) */}
+                        {hovered && (
                           <div className="bp-thread-meta bp-hide-mobile" style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                             <button
                               type="button"
@@ -1049,21 +1066,23 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               <MailOpen size={14} />
                             </button>
                           </div>
-                        ) : (
-                          <div className="bp-thread-meta" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-                            {t.hasAttachments && <Paperclip size={14} color="#4b5b6b" />}
-                            <span
-                              className="mono"
-                              style={{
-                                fontSize: "0.78rem",
-                                fontWeight: t.isUnread ? 700 : 400,
-                                color: t.isUnread ? "var(--ink)" : "var(--ink-soft)",
-                              }}
-                            >
-                              {formatTimestamp(t.lastMessageAt)}
-                            </span>
-                          </div>
                         )}
+                        <div
+                          className={hovered ? "bp-thread-meta bp-show-mobile-flex" : "bp-thread-meta"}
+                          style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}
+                        >
+                          {t.hasAttachments && <Paperclip size={14} color="#4b5b6b" />}
+                          <span
+                            className="mono"
+                            style={{
+                              fontSize: "0.78rem",
+                              fontWeight: t.isUnread ? 700 : 400,
+                              color: t.isUnread ? "var(--ink)" : "var(--ink-soft)",
+                            }}
+                          >
+                            {formatTimestamp(t.lastMessageAt)}
+                          </span>
+                        </div>
                       </div>
                     );
                   })

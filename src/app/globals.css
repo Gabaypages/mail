@@ -503,12 +503,21 @@ a:hover {
   min-width: 0;
 }
 
+.bp-show-mobile-flex {
+  display: none !important;
+}
+
 @media (max-width: 640px) {
+  .bp-show-mobile-flex {
+    display: flex !important;
+  }
+
   .bp-thread-row {
-    grid-template-columns: 36px minmax(0, 1fr) 24px;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
     align-items: start;
     padding: 0.78rem 0.75rem;
-    gap: 0.6rem;
+    gap: 0.25rem 0.6rem;
   }
 
   .bp-thread-checkbox {
@@ -516,6 +525,8 @@ a:hover {
   }
 
   .bp-mobile-avatar-select {
+    grid-column: 1;
+    grid-row: 1 / 3;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -534,14 +545,15 @@ a:hover {
 
   .bp-thread-star-btn {
     grid-column: 3;
-    grid-row: 1;
+    grid-row: 2;
     justify-self: end;
+    align-self: center;
     margin-top: 0.15rem;
   }
 
   .bp-thread-content {
     grid-column: 2;
-    grid-row: 1;
+    grid-row: 1 / 3;
     white-space: normal;
   }
 
@@ -550,14 +562,17 @@ a:hover {
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    margin-top: 0.15rem;
+    margin-top: 0.2rem;
   }
 
   .bp-thread-meta {
-    grid-column: 2 / 4;
-    grid-row: 2;
-    justify-content: flex-start !important;
-    margin-top: 0.25rem;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end !important;
+    justify-content: flex-end !important;
+    align-self: start;
+    white-space: nowrap;
+    margin-top: 0.1rem;
   }
 }
 
