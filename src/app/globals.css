@@ -709,6 +709,22 @@ a:hover {
   .bp-compose-expand-btn {
     display: none !important;
   }
+
+  .bp-compose-editor-box {
+    flex: 1 1 auto !important;
+    min-height: 220px !important;
+  }
+
+  .bp-compose-editor-box > div:nth-child(2) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bp-compose-editor-box .ProseMirror {
+    flex: 1 1 auto !important;
+    max-height: none !important;
+  }
 }
 
 @media (max-width: 540px) {

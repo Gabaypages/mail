@@ -482,6 +482,7 @@ export function RichComposeModal({
 
         {/* TipTap Rich Text Box */}
         <div
+          className="bp-compose-editor-box"
           style={{
             border: "1px solid var(--line-strong)",
             borderRadius: "var(--radius-sm)",
