@@ -88,6 +88,7 @@ export function RichComposeModal({
   const [attachments, setAttachments] = useState<StagedAttachment[]>([]);
   const [scheduledAt, setScheduledAt] = useState<string>("");
   const [showSchedule, setShowSchedule] = useState(false);
+  const [includeSignature, setIncludeSignature] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -98,11 +99,7 @@ export function RichComposeModal({
       Underline,
       LinkExtension.configure({ openOnClick: false }),
     ],
-    content:
-      initialHtml ||
-      (selectedMailbox?.signatureHtml
-        ? `<p></p><br/><div class="bp-signature">${selectedMailbox.signatureHtml}</div>`
-        : "<p></p>"),
+    content: initialHtml || "<p></p>",
     immediatelyRender: false,
     editorProps: {
       attributes: {
@@ -180,13 +177,18 @@ export function RichComposeModal({
     }
     if (!editor) return;
 
+    const sigBlock =
+      includeSignature && selectedMailbox?.signatureHtml
+        ? `<br/><div class="bp-signature">${selectedMailbox.signatureHtml}</div>`
+        : "";
+
     onQueueSend({
       mailboxId: selectedMailboxId,
       to,
       cc: cc || undefined,
       bcc: bcc || undefined,
       subject: subject || "(No subject)",
-      htmlBody: editor.getHTML(),
+      htmlBody: `${editor.getHTML()}${sigBlock}`,
       textBody: editor.getText(),
       inReplyTo,
       references,
@@ -504,6 +506,46 @@ export function RichComposeModal({
             </ToolbarBtn>
           </div>
           <EditorContent editor={editor} />
+
+          {/* Intact HTML Signature Preview (not stripped by TipTap) */}
+          {includeSignature && selectedMailbox?.signatureHtml && (
+            <div
+              style={{
+                borderTop: "1px dashed var(--line)",
+                padding: "0.75rem",
+                backgroundColor: "#ffffff",
+                position: "relative",
+                overflowX: "auto",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setIncludeSignature(false)}
+                title="Remove signature from this email"
+                style={{
+                  position: "absolute",
+                  top: "0.35rem",
+                  right: "0.35rem",
+                  background: "var(--bg)",
+                  border: "1px solid var(--line)",
+                  borderRadius: "9999px",
+                  width: "20px",
+                  height: "20px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  color: "var(--ink-soft)",
+                }}
+              >
+                <X size={12} />
+              </button>
+              <div
+                style={{ transform: "scale(0.88)", transformOrigin: "top left" }}
+                dangerouslySetInnerHTML={{ __html: selectedMailbox.signatureHtml }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Staged Attachments */}
