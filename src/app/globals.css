@@ -553,6 +553,10 @@ a:hover {
   display: none !important;
 }
 
+.bp-show-mobile-inline {
+  display: none !important;
+}
+
 .bp-msg-body-indent {
   margin-left: 48px;
 }
@@ -594,6 +598,10 @@ a:hover {
 }
 
 @media (max-width: 640px) {
+  .bp-show-mobile-inline {
+    display: inline-flex !important;
+  }
+
   .bp-msg-body-indent {
     margin-left: 0 !important;
   }

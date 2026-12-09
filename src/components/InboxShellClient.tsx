@@ -1157,7 +1157,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                             {t.subject}
                           </span>
                           {t.messageCount > 1 && (
-                            <span className="bp-badge bp-badge-blue" style={{ marginRight: "0.45rem" }}>
+                            <span className="bp-badge bp-badge-blue bp-show-mobile-inline" style={{ marginRight: "0.45rem" }}>
                               {t.messageCount}
                             </span>
                           )}
