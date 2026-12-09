@@ -102,6 +102,23 @@ function formatTimestamp(ms: number): string {
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
+function splitQuotedHtml(html: string): { mainHtml: string; quotedHtml: string | null } {
+  const lower = html.toLowerCase();
+  const markers = ['<div class="gmail_quote"', "<div class='gmail_quote'", '<blockquote class="gmail_quote"'];
+  let splitIdx = -1;
+  for (const marker of markers) {
+    const idx = lower.indexOf(marker);
+    if (idx !== -1 && (splitIdx === -1 || idx < splitIdx)) {
+      splitIdx = idx;
+    }
+  }
+  if (splitIdx === -1) return { mainHtml: html, quotedHtml: null };
+  return {
+    mainHtml: html.slice(0, splitIdx),
+    quotedHtml: html.slice(splitIdx),
+  };
+}
+
 export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
   const [activeMailboxId, setActiveMailboxId] = useState<string>(mailboxes[0]?.id ?? "");
   const [activeFolder, setActiveFolder] = useState<string>("inbox");
@@ -126,6 +143,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
   const [activeThread, setActiveThread] = useState<ThreadItem | null>(null);
   const [threadMessages, setThreadMessages] = useState<MessageItem[]>([]);
   const [expandedMsgIds, setExpandedMsgIds] = useState<string[]>([]);
+  const [expandedQuoteIds, setExpandedQuoteIds] = useState<string[]>([]);
   const [loadingThread, setLoadingThread] = useState(false);
 
   // Rich Compose modal state
@@ -239,6 +257,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         setThreadMessages(data.messages);
         const latest = data.messages[data.messages.length - 1];
         setExpandedMsgIds(latest ? [latest.id] : []);
+        setExpandedQuoteIds([]);
         setThreads((prev) =>
           prev.map((t) => (t.id === threadId ? { ...t, isUnread: false } : t))
         );
@@ -322,6 +341,47 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
   function openNewCompose() {
     setComposeInit({});
     setComposeOpen(true);
+  }
+
+  function renderSenderAvatar(fromAddress: string, fromName: string | null) {
+    if (fromAddress.endsWith("@betterpangasinan.org")) {
+      return (
+        <img
+          src="/logo.png"
+          alt="Better Pangasinan"
+          width={36}
+          height={36}
+          style={{
+            width: "36px",
+            height: "36px",
+            borderRadius: "9999px",
+            objectFit: "contain",
+            backgroundColor: "var(--bg)",
+            border: "1px solid var(--line)",
+            flexShrink: 0,
+          }}
+        />
+      );
+    }
+    return (
+      <div
+        style={{
+          width: "36px",
+          height: "36px",
+          borderRadius: "9999px",
+          backgroundColor: "var(--blue-soft)",
+          color: "var(--blue-deep)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: 700,
+          fontSize: "0.88rem",
+          flexShrink: 0,
+        }}
+      >
+        {(fromName || fromAddress).charAt(0).toUpperCase()}
+      </div>
+    );
   }
 
   function escapeHtml(text: string): string {
@@ -1174,7 +1234,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                 {loadingThread ? (
                   <p style={{ color: "var(--ink-soft)" }}>Loading conversation...</p>
                 ) : (
-                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.85rem", minWidth: 0 }}>
+                  <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                     {threadMessages.map((msg) => {
                       const toList = JSON.parse(msg.toJson) as Array<{ email: string }>;
                       const ccList = msg.ccJson
@@ -1189,16 +1249,14 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                             onClick={() =>
                               setExpandedMsgIds((prev) => [...prev, msg.id])
                             }
-                            className="bp-card"
                             style={{
-                              padding: "0.75rem 1.15rem",
-                              boxShadow: "none",
+                              padding: "0.75rem 0.25rem",
+                              borderBottom: "1px solid var(--line)",
                               cursor: "pointer",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "space-between",
-                              gap: "1rem",
-                              backgroundColor: "var(--bg)",
+                              gap: "0.85rem",
                               minWidth: 0,
                               maxWidth: "100%",
                               overflow: "hidden",
@@ -1206,20 +1264,31 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                           >
                             <div
                               style={{
-                                overflow: "hidden",
-                                whiteSpace: "nowrap",
-                                textOverflow: "ellipsis",
-                                fontSize: "0.88rem",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.75rem",
                                 minWidth: 0,
                                 flex: 1,
                               }}
                             >
-                              <strong style={{ color: "var(--ink)", marginRight: "0.5rem" }}>
-                                {msg.fromName || msg.fromAddress}
-                              </strong>
-                              <span style={{ color: "var(--ink-soft)" }}>
-                                {msg.textBody?.slice(0, 90) ?? ""}
-                              </span>
+                              {renderSenderAvatar(msg.fromAddress, msg.fromName)}
+                              <div
+                                style={{
+                                  overflow: "hidden",
+                                  whiteSpace: "nowrap",
+                                  textOverflow: "ellipsis",
+                                  fontSize: "0.88rem",
+                                  minWidth: 0,
+                                  flex: 1,
+                                }}
+                              >
+                                <strong style={{ color: "var(--ink)", marginRight: "0.5rem" }}>
+                                  {msg.fromName || msg.fromAddress}
+                                </strong>
+                                <span style={{ color: "var(--ink-soft)" }}>
+                                  {msg.textBody?.replace(/\s+/g, " ").trim().slice(0, 110) ?? ""}
+                                </span>
+                              </div>
                             </div>
                             <span
                               className="mono"
@@ -1231,11 +1300,20 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                         );
                       }
 
+                      const quoteParts = msg.htmlBody ? splitQuotedHtml(msg.htmlBody) : null;
+                      const quoteExpanded = expandedQuoteIds.includes(msg.id);
+
                       return (
                         <article
                           key={msg.id}
-                          className="bp-card bp-msg-card"
-                          style={{ padding: "1.15rem", boxShadow: "none", minWidth: 0, maxWidth: "100%", overflow: "hidden" }}
+                          className="bp-msg-card"
+                          style={{
+                            padding: "1rem 0.25rem",
+                            borderBottom: "1px solid var(--line)",
+                            minWidth: 0,
+                            maxWidth: "100%",
+                            overflow: "hidden",
+                          }}
                         >
                           <div
                             onClick={() => {
@@ -1252,47 +1330,11 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               flexWrap: "wrap",
                               gap: "0.75rem",
                               marginBottom: "0.75rem",
-                              paddingBottom: "0.65rem",
-                              borderBottom: "1px solid var(--line)",
                               cursor: threadMessages.length > 1 ? "pointer" : "default",
                             }}
                           >
                             <div style={{ display: "flex", alignItems: "flex-start", gap: "0.75rem", minWidth: 0, flex: "1 1 200px" }}>
-                              {msg.fromAddress.endsWith("@betterpangasinan.org") ? (
-                                <img
-                                  src="/logo.png"
-                                  alt="Better Pangasinan"
-                                  width={36}
-                                  height={36}
-                                  style={{
-                                    width: "36px",
-                                    height: "36px",
-                                    borderRadius: "9999px",
-                                    objectFit: "contain",
-                                    backgroundColor: "var(--bg)",
-                                    border: "1px solid var(--line)",
-                                    flexShrink: 0,
-                                  }}
-                                />
-                              ) : (
-                                <div
-                                  style={{
-                                    width: "36px",
-                                    height: "36px",
-                                    borderRadius: "9999px",
-                                    backgroundColor: "var(--blue-soft)",
-                                    color: "var(--blue-deep)",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    fontWeight: 700,
-                                    fontSize: "0.88rem",
-                                    flexShrink: 0,
-                                  }}
-                                >
-                                  {(msg.fromName || msg.fromAddress).charAt(0).toUpperCase()}
-                                </div>
-                              )}
+                              {renderSenderAvatar(msg.fromAddress, msg.fromName)}
                               <div style={{ minWidth: 0, flex: 1 }}>
                                 <div
                                   style={{
@@ -1391,20 +1433,50 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                             </div>
                           </div>
 
-                          {msg.htmlBody ? (
-                            <div
-                              className="bp-email-body"
-                              style={{ fontSize: "0.94rem", lineHeight: 1.65 }}
-                              dangerouslySetInnerHTML={{ __html: msg.htmlBody }}
-                            />
-                          ) : (
-                            <pre
-                              className="bp-email-body"
-                              style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-body)", fontSize: "0.94rem", margin: 0 }}
-                            >
-                              {msg.textBody}
-                            </pre>
-                          )}
+                          <div className="bp-msg-body-indent">
+                            {msg.htmlBody && quoteParts ? (
+                              <>
+                                <div
+                                  className="bp-email-body"
+                                  style={{ fontSize: "0.94rem", lineHeight: 1.65 }}
+                                  dangerouslySetInnerHTML={{ __html: quoteParts.mainHtml }}
+                                />
+                                {quoteParts.quotedHtml && (
+                                  <div>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExpandedQuoteIds((prev) =>
+                                          prev.includes(msg.id)
+                                            ? prev.filter((id) => id !== msg.id)
+                                            : [...prev, msg.id]
+                                        )
+                                      }
+                                      className="bp-quote-toggle"
+                                      title={quoteExpanded ? "Hide trimmed content" : "Show trimmed content"}
+                                      aria-label={quoteExpanded ? "Hide trimmed content" : "Show trimmed content"}
+                                    >
+                                      •••
+                                    </button>
+                                    {quoteExpanded && (
+                                      <div
+                                        className="bp-email-body"
+                                        style={{ fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.65rem" }}
+                                        dangerouslySetInnerHTML={{ __html: quoteParts.quotedHtml }}
+                                      />
+                                    )}
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <pre
+                                className="bp-email-body"
+                                style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-body)", fontSize: "0.94rem", margin: 0 }}
+                              >
+                                {msg.textBody}
+                              </pre>
+                            )}
+                          </div>
 
                           {msg.attachments.length > 0 && (
                             <div

@@ -535,7 +535,37 @@ a:hover {
   display: none !important;
 }
 
+.bp-msg-body-indent {
+  margin-left: 48px;
+}
+
+.bp-quote-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.65rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background-color: var(--bg);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.bp-quote-toggle:hover {
+  background-color: var(--surface-muted);
+  color: var(--ink);
+}
+
 @media (max-width: 640px) {
+  .bp-msg-body-indent {
+    margin-left: 0 !important;
+  }
+
   .bp-email-body .bp-signature td:first-child {
     width: 76px !important;
     min-width: 76px !important;
