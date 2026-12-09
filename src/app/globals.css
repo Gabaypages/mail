@@ -607,7 +607,7 @@ a:hover {
   html,
   body {
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   /* Prevent iOS Safari auto-zoom when focusing inputs/selects/contenteditable */
