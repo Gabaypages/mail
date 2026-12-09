@@ -443,6 +443,15 @@ a:hover {
   height: auto;
 }
 
+.bp-email-body .bp-signature {
+  max-width: 600px;
+}
+
+.bp-email-body .bp-signature table {
+  width: 100%;
+  max-width: 600px !important;
+}
+
 .bp-email-body .bp-signature td:first-child {
   width: 112px;
   min-width: 112px;
@@ -539,6 +548,20 @@ a:hover {
   margin-left: 48px;
 }
 
+.bp-desktop-reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+  margin-left: 48px;
+}
+
+@media (max-width: 768px) {
+  .bp-desktop-reply-bar {
+    display: none;
+  }
+}
+
 .bp-quote-toggle {
   display: inline-flex;
   align-items: center;
@@ -566,7 +589,16 @@ a:hover {
     margin-left: 0 !important;
   }
 
-  .bp-email-body .bp-signature td:first-child {
+  .bp-email-body .bp-signature {
+  max-width: 600px;
+}
+
+.bp-email-body .bp-signature table {
+  width: 100%;
+  max-width: 600px !important;
+}
+
+.bp-email-body .bp-signature td:first-child {
     width: 76px !important;
     min-width: 76px !important;
   }

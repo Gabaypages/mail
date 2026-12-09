@@ -1505,6 +1505,47 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                         </article>
                       );
                     })}
+                    {threadMessages.length > 0 &&
+                      activeMailbox?.memberRole !== "viewer" && (() => {
+                        const latestMsg = threadMessages[threadMessages.length - 1];
+                        const latestTo = JSON.parse(latestMsg.toJson) as Array<{ email: string }>;
+                        const latestCc = latestMsg.ccJson
+                          ? (JSON.parse(latestMsg.ccJson) as Array<{ email: string }>)
+                          : [];
+                        return (
+                          <div className="bp-desktop-reply-bar">
+                            <button
+                              type="button"
+                              onClick={() => openReply(latestMsg)}
+                              className="bp-btn bp-btn-outline"
+                              style={{ minHeight: "2.25rem", padding: "0.35rem 1rem", fontSize: "0.86rem" }}
+                            >
+                              <Reply size={15} />
+                              <span>Reply</span>
+                            </button>
+                            {(latestCc.length > 0 || latestTo.length > 1) && (
+                              <button
+                                type="button"
+                                onClick={() => openReplyAll(latestMsg)}
+                                className="bp-btn bp-btn-outline"
+                                style={{ minHeight: "2.25rem", padding: "0.35rem 1rem", fontSize: "0.86rem" }}
+                              >
+                                <ReplyAll size={15} />
+                                <span>Reply all</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openForward(latestMsg)}
+                              className="bp-btn bp-btn-outline"
+                              style={{ minHeight: "2.25rem", padding: "0.35rem 1rem", fontSize: "0.86rem" }}
+                            >
+                              <Forward size={15} />
+                              <span>Forward</span>
+                            </button>
+                          </div>
+                        );
+                      })()}
                   </div>
                 )}
               </div>

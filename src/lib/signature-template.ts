@@ -52,7 +52,7 @@ export function buildSignatureHtml(fields: SignatureTemplateFields): string {
 
   const websiteHref = website.startsWith("http") ? website : `https://${website}`;
 
-  return `<table cellpadding="0" cellspacing="0" border="0" style="font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif; color: #13202c; max-width: 620px; border-collapse: collapse;">
+  return `<table cellpadding="0" cellspacing="0" border="0" style="font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif; color: #13202c; width: 100%; max-width: 600px; border-collapse: collapse;">
   <tr>
     <td style="vertical-align: middle; padding: 6px 16px 6px 0;">
       <img src="${escapeHtml(logoSrc)}" alt="Better Pangasinan" width="96" height="96" style="display: block; width: 96px; height: 96px; object-fit: contain;" />
