@@ -19,6 +19,7 @@ export default async function InboxPage() {
         email: ctx.user.email,
         name: ctx.user.name,
         role: ctx.user.role,
+        signatureHtml: ctx.user.signatureHtml,
       }}
       mailboxes={ctx.mailboxes.map((m) => ({
         id: m.id,

@@ -13,28 +13,41 @@ export default async function SettingsPage() {
   if (ctx.status === "unauthorized") {
     redirect("/access-restricted");
   }
-  if (ctx.user.role !== "admin") {
-    redirect("/inbox");
-  }
 
+  const isAdmin = ctx.user.role === "admin";
   const db = await getDb();
-  const allUsers = await db.select().from(users).all();
   const allMailboxes = await db.select().from(mailboxes).all();
-  const memberships = await db.select().from(mailboxMembers).all();
 
-  const initialTeam = allUsers.map((u) => ({
-    id: u.id,
-    email: u.email,
-    name: u.name,
-    role: u.role,
-    isActive: u.isActive,
-    clerkUserId: u.clerkUserId,
-    mailboxIds: memberships.filter((m) => m.userId === u.id).map((m) => m.mailboxId),
-  }));
+  let initialTeam: Array<{
+    id: string;
+    email: string;
+    name: string | null;
+    role: "admin" | "member";
+    isActive: boolean;
+    clerkUserId: string | null;
+    mailboxIds: string[];
+  }> = [];
+
+  if (isAdmin) {
+    const allUsers = await db.select().from(users).all();
+    const memberships = await db.select().from(mailboxMembers).all();
+    initialTeam = allUsers.map((u) => ({
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      role: u.role,
+      isActive: u.isActive,
+      clerkUserId: u.clerkUserId,
+      mailboxIds: memberships.filter((m) => m.userId === u.id).map((m) => m.mailboxId),
+    }));
+  }
 
   return (
     <SettingsShellClient
       currentUserId={ctx.user.id}
+      currentUserName={ctx.user.name}
+      currentUserEmail={ctx.user.email}
+      currentUserSignature={ctx.user.signatureHtml}
       userRole={ctx.user.role}
       initialTeam={initialTeam}
       initialMailboxes={allMailboxes}

@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { mailboxes } from "@/db/schema";
+import { users } from "@/db/schema";
 import { getAuthorizedContext } from "@/lib/auth";
 import { sanitizeEmailHtml } from "@/lib/email-utils";
 
 const signatureSchema = z.object({
-  mailboxId: z.string(),
-  signatureHtml: z.string().max(10000),
+  signatureHtml: z.string().max(15000),
 });
 
 export async function PATCH(req: Request) {
@@ -23,17 +22,12 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  const mailbox = ctx.mailboxes.find((m) => m.id === parsed.data.mailboxId);
-  if (!mailbox || mailbox.memberRole === "viewer") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
   const db = await getDb();
   const cleanHtml = sanitizeEmailHtml(parsed.data.signatureHtml);
   await db
-    .update(mailboxes)
-    .set({ signatureHtml: cleanHtml })
-    .where(eq(mailboxes.id, mailbox.id));
+    .update(users)
+    .set({ signatureHtml: cleanHtml, updatedAt: Date.now() })
+    .where(eq(users.id, ctx.user.id));
 
   return NextResponse.json({ ok: true, signatureHtml: cleanHtml });
 }

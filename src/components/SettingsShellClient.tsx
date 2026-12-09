@@ -7,6 +7,9 @@ import { TeamSettingsClient } from "./TeamSettingsClient";
 
 interface SettingsShellClientProps {
   currentUserId: string;
+  currentUserName: string | null;
+  currentUserEmail: string;
+  currentUserSignature: string | null;
   userRole: "admin" | "member";
   initialTeam: Array<{
     id: string;
@@ -28,6 +31,9 @@ interface SettingsShellClientProps {
 
 export function SettingsShellClient({
   currentUserId,
+  currentUserName,
+  currentUserEmail,
+  currentUserSignature,
   userRole,
   initialTeam,
   initialMailboxes,
@@ -53,7 +59,7 @@ export function SettingsShellClient({
         onClose={() => setMobileMenuOpen(false)}
         mailboxes={initialMailboxes}
         activeMailboxId={initialMailboxes[0]?.id ?? ""}
-        isAdmin={true}
+        isAdmin={userRole === "admin"}
         activeRoute="settings"
       />
 
@@ -61,14 +67,17 @@ export function SettingsShellClient({
         <MailSidebar
           mailboxes={initialMailboxes}
           activeMailboxId={initialMailboxes[0]?.id ?? ""}
-          isAdmin={true}
+          isAdmin={userRole === "admin"}
           activeRoute="settings"
         />
 
         <TeamSettingsClient
           currentUserId={currentUserId}
+          currentUserName={currentUserName}
+          currentUserEmail={currentUserEmail}
+          currentUserSignature={currentUserSignature}
+          isAdmin={userRole === "admin"}
           initialTeam={initialTeam}
-          initialMailboxes={initialMailboxes}
         />
       </div>
     </div>

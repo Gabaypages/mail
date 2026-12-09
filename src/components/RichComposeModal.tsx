@@ -53,7 +53,10 @@ export interface ComposeMailboxOption {
 interface RichComposeModalProps {
   mailboxes: ComposeMailboxOption[];
   initialMailboxId: string;
+  userSignatureHtml?: string | null;
+  initialDraftId?: string;
   initialTo?: string;
+  initialCc?: string;
   initialSubject?: string;
   initialHtml?: string;
   inReplyTo?: string;
@@ -65,7 +68,10 @@ interface RichComposeModalProps {
 export function RichComposeModal({
   mailboxes,
   initialMailboxId,
+  userSignatureHtml,
+  initialDraftId,
   initialTo = "",
+  initialCc = "",
   initialSubject = "",
   initialHtml = "",
   inReplyTo,
@@ -77,13 +83,14 @@ export function RichComposeModal({
     initialMailboxId || mailboxes[0]?.id || ""
   );
   const selectedMailbox = mailboxes.find((m) => m.id === selectedMailboxId) ?? mailboxes[0];
+  const activeSignatureHtml = userSignatureHtml || selectedMailbox?.signatureHtml || null;
   const [expanded, setExpanded] = useState(false);
-  const [showCcBcc, setShowCcBcc] = useState(false);
+  const [showCcBcc, setShowCcBcc] = useState(Boolean(initialCc));
   const [to, setTo] = useState(initialTo);
-  const [cc, setCc] = useState("");
+  const [cc, setCc] = useState(initialCc);
   const [bcc, setBcc] = useState("");
   const [subject, setSubject] = useState(initialSubject);
-  const [draftId, setDraftId] = useState<string | undefined>();
+  const [draftId, setDraftId] = useState<string | undefined>(initialDraftId);
   const [draftStatus, setDraftStatus] = useState<string>("");
   const [attachments, setAttachments] = useState<StagedAttachment[]>([]);
   const [scheduledAt, setScheduledAt] = useState<string>("");
@@ -178,8 +185,8 @@ export function RichComposeModal({
     if (!editor) return;
 
     const sigBlock =
-      includeSignature && selectedMailbox?.signatureHtml
-        ? `<br/><div class="bp-signature">${selectedMailbox.signatureHtml}</div>`
+      includeSignature && activeSignatureHtml
+        ? `<br/><div class="bp-signature">${activeSignatureHtml}</div>`
         : "";
 
     onQueueSend({
@@ -508,7 +515,7 @@ export function RichComposeModal({
           <EditorContent editor={editor} />
 
           {/* Intact HTML Signature Preview (not stripped by TipTap) */}
-          {includeSignature && selectedMailbox?.signatureHtml && (
+          {includeSignature && activeSignatureHtml && (
             <div
               style={{
                 borderTop: "1px dashed var(--line)",
@@ -542,7 +549,7 @@ export function RichComposeModal({
               </button>
               <div
                 style={{ transform: "scale(0.88)", transformOrigin: "top left" }}
-                dangerouslySetInnerHTML={{ __html: selectedMailbox.signatureHtml }}
+                dangerouslySetInnerHTML={{ __html: activeSignatureHtml }}
               />
             </div>
           )}

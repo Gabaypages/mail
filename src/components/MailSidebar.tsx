@@ -57,6 +57,7 @@ export interface MailSidebarProps {
   onCreateLabel?: (name: string, colorHex: string) => Promise<void>;
   isAdmin: boolean;
   activeRoute: "inbox" | "settings";
+  unreadCount?: number;
 }
 
 function SidebarInner({
@@ -69,8 +70,8 @@ function SidebarInner({
   activeLabelId = null,
   onLabelSelect,
   onCreateLabel,
-  isAdmin,
   activeRoute,
+  unreadCount = 0,
   onNavigate,
 }: MailSidebarProps & { onNavigate?: () => void }) {
   const [creatingLabel, setCreatingLabel] = useState(false);
@@ -179,7 +180,19 @@ function SidebarInner({
               }}
             >
               <Icon size={17} color={isActive ? "#01407f" : "#4b5b6b"} />
-              <span>{folder.label}</span>
+              <span style={{ flex: 1 }}>{folder.label}</span>
+              {folder.id === "inbox" && unreadCount > 0 && (
+                <span
+                  className="mono"
+                  style={{
+                    fontSize: "0.75rem",
+                    fontWeight: 700,
+                    color: isActive ? "var(--blue-deep)" : "var(--ink-soft)",
+                  }}
+                >
+                  {unreadCount}
+                </span>
+              )}
             </button>
           );
         })}
@@ -306,34 +319,32 @@ function SidebarInner({
         </div>
       )}
 
-      {/* Settings Link in Sidebar */}
-      {isAdmin && (
-        <div style={{ paddingTop: "0.5rem", borderTop: "1px solid var(--line)" }}>
-          <Link
-            href="/settings"
-            onClick={onNavigate}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.75rem",
-              padding: "0.55rem 0.9rem",
-              borderRadius: "var(--radius-pill)",
-              backgroundColor:
-                activeRoute === "settings" ? "var(--gold-soft)" : "transparent",
-              color: activeRoute === "settings" ? "var(--blue-deep)" : "var(--ink)",
-              fontWeight: activeRoute === "settings" ? 700 : 500,
-              fontSize: "0.9rem",
-              textDecoration: "none",
-            }}
-          >
-            <Settings
-              size={17}
-              color={activeRoute === "settings" ? "#01407f" : "#4b5b6b"}
-            />
-            <span>Settings</span>
-          </Link>
-        </div>
-      )}
+      {/* Settings Link in Sidebar (Visible to all team members) */}
+      <div style={{ paddingTop: "0.5rem", borderTop: "1px solid var(--line)" }}>
+        <Link
+          href="/settings"
+          onClick={onNavigate}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
+            padding: "0.55rem 0.9rem",
+            borderRadius: "var(--radius-pill)",
+            backgroundColor:
+              activeRoute === "settings" ? "var(--gold-soft)" : "transparent",
+            color: activeRoute === "settings" ? "var(--blue-deep)" : "var(--ink)",
+            fontWeight: activeRoute === "settings" ? 700 : 500,
+            fontSize: "0.9rem",
+            textDecoration: "none",
+          }}
+        >
+          <Settings
+            size={17}
+            color={activeRoute === "settings" ? "#01407f" : "#4b5b6b"}
+          />
+          <span>Settings</span>
+        </Link>
+      </div>
     </>
   );
 }

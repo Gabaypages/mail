@@ -14,6 +14,7 @@ export const users = sqliteTable(
     avatarUrl: text("avatar_url"),
     role: text("role", { enum: ["admin", "member"] }).notNull().default("member"),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    signatureHtml: text("signature_html"),
     invitedBy: text("invited_by"),
     createdAt: integer("created_at", { mode: "number" }).notNull(),
     updatedAt: integer("updated_at", { mode: "number" }).notNull(),

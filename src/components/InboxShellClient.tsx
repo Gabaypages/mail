@@ -12,8 +12,10 @@ import {
   MailOpen,
   Paperclip,
   PenSquare,
+  Printer,
   RefreshCw,
   Reply,
+  ReplyAll,
   Star,
   Tag,
   Trash2,
@@ -74,6 +76,7 @@ interface MessageItem {
   subject: string;
   htmlBody: string | null;
   textBody: string | null;
+  isDraft?: boolean;
   createdAt: number;
   attachments: AttachmentItem[];
 }
@@ -84,6 +87,7 @@ interface InboxShellClientProps {
     email: string;
     name: string | null;
     role: "admin" | "member";
+    signatureHtml?: string | null;
   };
   mailboxes: MailboxItem[];
 }
@@ -119,12 +123,15 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
   // Active thread reading view
   const [activeThread, setActiveThread] = useState<ThreadItem | null>(null);
   const [threadMessages, setThreadMessages] = useState<MessageItem[]>([]);
+  const [expandedMsgIds, setExpandedMsgIds] = useState<string[]>([]);
   const [loadingThread, setLoadingThread] = useState(false);
 
   // Rich Compose modal state
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeInit, setComposeInit] = useState<{
+    draftId?: string;
     to?: string;
+    cc?: string;
     subject?: string;
     html?: string;
     inReplyTo?: string;
@@ -177,6 +184,16 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     void fetchThreads();
   }, [fetchLabels, fetchThreads]);
 
+  // 30-second live inbox polling when tab is visible
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchThreads();
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [fetchThreads]);
+
   async function openThread(threadId: string) {
     setLoadingThread(true);
     try {
@@ -188,6 +205,8 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         };
         setActiveThread(data.thread);
         setThreadMessages(data.messages);
+        const latest = data.messages[data.messages.length - 1];
+        setExpandedMsgIds(latest ? [latest.id] : []);
         setThreads((prev) =>
           prev.map((t) => (t.id === threadId ? { ...t, isUnread: false } : t))
         );
@@ -470,6 +489,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         onCreateLabel={handleCreateLabel}
         isAdmin={user.role === "admin"}
         activeRoute="inbox"
+        unreadCount={threads.filter((t) => t.isUnread).length}
       />
 
       {/* Undo Send / Status Toast */}
@@ -531,6 +551,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
           onCreateLabel={handleCreateLabel}
           isAdmin={user.role === "admin"}
           activeRoute="inbox"
+          unreadCount={threads.filter((t) => t.isUnread).length}
         />
 
         {/* Main Workspace */}
@@ -978,15 +999,83 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
             {/* Thread Reader */}
             {showReader && activeThread && (
               <div style={{ overflowY: "auto", padding: "1.35rem" }}>
-                <h1 style={{ margin: "0 0 1.1rem", fontSize: "1.35rem", color: "var(--blue-deep)" }}>
-                  {activeThread.subject}
-                </h1>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "1rem",
+                    marginBottom: "1.1rem",
+                  }}
+                >
+                  <h1 style={{ margin: 0, fontSize: "1.35rem", color: "var(--blue-deep)" }}>
+                    {activeThread.subject}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="bp-btn bp-btn-ghost bp-hide-mobile"
+                    style={{ minHeight: "2rem", padding: "0.25rem 0.6rem" }}
+                    title="Print conversation"
+                  >
+                    <Printer size={15} />
+                  </button>
+                </div>
                 {loadingThread ? (
                   <p style={{ color: "var(--ink-soft)" }}>Loading conversation...</p>
                 ) : (
-                  <div style={{ display: "grid", gap: "1rem" }}>
+                  <div style={{ display: "grid", gap: "0.85rem" }}>
                     {threadMessages.map((msg) => {
                       const toList = JSON.parse(msg.toJson) as Array<{ email: string }>;
+                      const ccList = msg.ccJson
+                        ? (JSON.parse(msg.ccJson) as Array<{ email: string }>)
+                        : [];
+                      const isExpanded = expandedMsgIds.includes(msg.id);
+
+                      if (!isExpanded) {
+                        return (
+                          <div
+                            key={msg.id}
+                            onClick={() =>
+                              setExpandedMsgIds((prev) => [...prev, msg.id])
+                            }
+                            className="bp-card"
+                            style={{
+                              padding: "0.75rem 1.15rem",
+                              boxShadow: "none",
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: "1rem",
+                              backgroundColor: "var(--bg)",
+                            }}
+                          >
+                            <div
+                              style={{
+                                overflow: "hidden",
+                                whiteSpace: "nowrap",
+                                textOverflow: "ellipsis",
+                                fontSize: "0.88rem",
+                              }}
+                            >
+                              <strong style={{ color: "var(--ink)", marginRight: "0.5rem" }}>
+                                {msg.fromName || msg.fromAddress}
+                              </strong>
+                              <span style={{ color: "var(--ink-soft)" }}>
+                                {msg.textBody?.slice(0, 90) ?? ""}
+                              </span>
+                            </div>
+                            <span
+                              className="mono"
+                              style={{ fontSize: "0.78rem", color: "var(--ink-soft)", flexShrink: 0 }}
+                            >
+                              {formatTimestamp(msg.createdAt)}
+                            </span>
+                          </div>
+                        );
+                      }
+
                       return (
                         <article
                           key={msg.id}
@@ -994,6 +1083,13 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                           style={{ padding: "1.15rem", boxShadow: "none" }}
                         >
                           <div
+                            onClick={() => {
+                              if (threadMessages.length > 1) {
+                                setExpandedMsgIds((prev) =>
+                                  prev.filter((id) => id !== msg.id)
+                                );
+                              }
+                            }}
                             style={{
                               display: "flex",
                               justifyContent: "space-between",
@@ -1002,6 +1098,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               marginBottom: "0.75rem",
                               paddingBottom: "0.65rem",
                               borderBottom: "1px solid var(--line)",
+                              cursor: threadMessages.length > 1 ? "pointer" : "default",
                             }}
                           >
                             <div>
@@ -1010,15 +1107,43 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                                 <span className="mono" style={{ fontWeight: 400, fontSize: "0.82rem", color: "var(--ink-soft)" }}>
                                   &lt;{msg.fromAddress}&gt;
                                 </span>
+                                {msg.isDraft && (
+                                  <span className="bp-badge bp-badge-gold" style={{ marginLeft: "0.5rem" }}>
+                                    Draft
+                                  </span>
+                                )}
                               </div>
                               <div style={{ fontSize: "0.82rem", color: "var(--ink-soft)" }}>
                                 To: {toList.map((p) => p.email).join(", ")}
+                                {ccList.length > 0 && ` · Cc: ${ccList.map((p) => p.email).join(", ")}`}
                               </div>
                             </div>
-                            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}
+                            >
                               <span className="mono" style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
                                 {formatTimestamp(msg.createdAt)}
                               </span>
+                              {msg.isDraft && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setComposeInit({
+                                      draftId: msg.id,
+                                      to: toList.map((p) => p.email).join(", "),
+                                      cc: ccList.map((p) => p.email).join(", "),
+                                      subject: msg.subject,
+                                      html: msg.htmlBody ?? msg.textBody ?? "",
+                                    });
+                                    setComposeOpen(true);
+                                  }}
+                                  className="bp-btn bp-btn-primary"
+                                  style={{ minHeight: "2rem", padding: "0.2rem 0.75rem", fontSize: "0.78rem" }}
+                                >
+                                  Resume Draft
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => openReply(msg)}
@@ -1028,6 +1153,41 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               >
                                 <Reply size={15} />
                               </button>
+                              {(toList.length > 1 || ccList.length > 0) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const allRecipients = [
+                                      msg.fromAddress,
+                                      ...toList.map((p) => p.email),
+                                    ]
+                                      .filter((e) => e !== activeMailbox?.address)
+                                      .filter((v, idx, arr) => arr.indexOf(v) === idx)
+                                      .join(", ");
+                                    const existingRefs = msg.referencesJson
+                                      ? (JSON.parse(msg.referencesJson) as string[])
+                                      : [];
+                                    const nextRefs = msg.messageIdHeader
+                                      ? [...existingRefs, msg.messageIdHeader]
+                                      : existingRefs;
+                                    setComposeInit({
+                                      to: allRecipients,
+                                      cc: ccList.map((p) => p.email).join(", "),
+                                      subject: msg.subject.toLowerCase().startsWith("re:")
+                                        ? msg.subject
+                                        : `Re: ${msg.subject}`,
+                                      inReplyTo: msg.messageIdHeader ?? undefined,
+                                      references: nextRefs.length > 0 ? nextRefs : undefined,
+                                    });
+                                    setComposeOpen(true);
+                                  }}
+                                  className="bp-btn bp-btn-ghost"
+                                  style={{ minHeight: "2rem", padding: "0.25rem 0.55rem" }}
+                                  title="Reply All"
+                                >
+                                  <ReplyAll size={15} />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => openForward(msg)}
@@ -1112,7 +1272,10 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         <RichComposeModal
           mailboxes={mailboxes.filter((m) => m.memberRole !== "viewer")}
           initialMailboxId={activeMailbox.id}
+          userSignatureHtml={user.signatureHtml}
+          initialDraftId={composeInit.draftId}
           initialTo={composeInit.to}
+          initialCc={composeInit.cc}
           initialSubject={composeInit.subject}
           initialHtml={composeInit.html}
           inReplyTo={composeInit.inReplyTo}
