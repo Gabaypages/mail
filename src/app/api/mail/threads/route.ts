@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { messages, threadLabels, threads } from "@/db/schema";
@@ -29,15 +29,47 @@ export async function GET(req: Request) {
   async function attachLabels(rows: Array<typeof threads.$inferSelect>) {
     if (rows.length === 0) return [];
     const tIds = rows.map((r) => r.id);
-    const links = await db
-      .select()
-      .from(threadLabels)
-      .where(inArray(threadLabels.threadId, tIds))
-      .all();
-    return rows.map((r) => ({
-      ...r,
-      labelIds: links.filter((l) => l.threadId === r.id).map((l) => l.labelId),
-    }));
+    const [links, msgSenders] = await Promise.all([
+      db
+        .select()
+        .from(threadLabels)
+        .where(inArray(threadLabels.threadId, tIds))
+        .all(),
+      db
+        .select({
+          threadId: messages.threadId,
+          direction: messages.direction,
+          fromName: messages.fromName,
+          fromAddress: messages.fromAddress,
+          createdAt: messages.createdAt,
+        })
+        .from(messages)
+        .where(inArray(messages.threadId, tIds))
+        .orderBy(asc(messages.createdAt))
+        .all(),
+    ]);
+    return rows.map((r) => {
+      const threadMsgs = msgSenders.filter((m) => m.threadId === r.id);
+      const participants: string[] = [];
+      for (const m of threadMsgs) {
+        const label =
+          m.direction === "outbound"
+            ? "me"
+            : m.fromName?.trim() || m.fromAddress.split("@")[0] || m.fromAddress;
+        if (!participants.includes(label)) {
+          participants.push(label);
+        }
+      }
+      const senderLabel =
+        participants.length > 2
+          ? `${participants.slice(0, 2).join(", ")}, …`
+          : participants.join(", ");
+      return {
+        ...r,
+        senderLabel: senderLabel || undefined,
+        labelIds: links.filter((l) => l.threadId === r.id).map((l) => l.labelId),
+      };
+    });
   }
 
   // "All Inboxes" aggregates received (inbound) inbox threads across all accessible mailboxes

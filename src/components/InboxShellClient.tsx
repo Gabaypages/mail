@@ -52,6 +52,7 @@ interface ThreadItem {
   isUnread: boolean;
   isStarred: boolean;
   folder: string;
+  senderLabel?: string;
   labelIds?: string[];
 }
 
@@ -1095,6 +1096,29 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                         </button>
 
                         <div
+                          className="bp-thread-sender"
+                          onClick={() => void openThread(t.id)}
+                          style={{
+                            fontWeight: t.isUnread ? 700 : 400,
+                            color: "var(--ink)",
+                          }}
+                        >
+                          <span>{t.senderLabel || "—"}</span>
+                          {t.messageCount > 1 && (
+                            <span
+                              style={{
+                                fontSize: "0.75rem",
+                                color: "var(--ink-soft)",
+                                marginLeft: "0.35rem",
+                                fontWeight: 400,
+                              }}
+                            >
+                              {t.messageCount}
+                            </span>
+                          )}
+                        </div>
+
+                        <div
                           className="bp-thread-content"
                           onClick={() => void openThread(t.id)}
                         >
@@ -1141,7 +1165,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                             className="bp-thread-snippet"
                             style={{ color: "var(--ink-soft)", fontSize: "0.86rem" }}
                           >
-                            <span className="bp-hide-mobile">— </span>
+                            <span className="bp-hide-mobile">- </span>
                             {t.snippet}
                           </span>
                         </div>

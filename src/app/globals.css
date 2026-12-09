@@ -482,12 +482,21 @@ a:hover {
 
 .bp-thread-row {
   display: grid;
-  grid-template-columns: 28px 28px minmax(0, 1fr) auto;
+  grid-template-columns: 28px 28px 200px minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.68rem 1rem;
+  padding: 0.62rem 1rem;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
+}
+
+.bp-thread-sender {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.9rem;
+  padding-right: 0.65rem;
+  min-width: 0;
 }
 
 .bp-mobile-avatar-select {
@@ -628,7 +637,8 @@ a:hover {
     gap: 0.25rem 0.6rem;
   }
 
-  .bp-thread-checkbox {
+  .bp-thread-checkbox,
+  .bp-thread-sender {
     display: none !important;
   }
 
