@@ -182,7 +182,7 @@ export async function GET(req: Request) {
         and(
           eq(messages.mailboxId, mailboxId),
           folder === "sent"
-            ? eq(messages.direction, "outbound")
+            ? and(eq(messages.direction, "outbound"), eq(messages.isDraft, false))
             : eq(messages.isDraft, true)
         )
       )

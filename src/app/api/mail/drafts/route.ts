@@ -98,3 +98,30 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ id: draftId, threadId }, { status: 201 });
 }
+
+export async function DELETE(req: Request) {
+  const ctx = await getAuthorizedContext();
+  if (ctx.status !== "authorized") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "Missing draft id" }, { status: 400 });
+  }
+
+  const db = await getDb();
+  const draft = await db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.id, id), eq(messages.isDraft, true)))
+    .get();
+
+  if (!draft || !ctx.mailboxes.some((m) => m.id === draft.mailboxId)) {
+    return NextResponse.json({ error: "Draft not found" }, { status: 404 });
+  }
+
+  await db.delete(messages).where(eq(messages.id, id));
+  return NextResponse.json({ ok: true });
+}

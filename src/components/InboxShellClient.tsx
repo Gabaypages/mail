@@ -1101,21 +1101,58 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               cursor: threadMessages.length > 1 ? "pointer" : "default",
                             }}
                           >
-                            <div>
-                              <div style={{ fontWeight: 700, color: "var(--ink)" }}>
-                                {msg.fromName || msg.fromAddress}{" "}
-                                <span className="mono" style={{ fontWeight: 400, fontSize: "0.82rem", color: "var(--ink-soft)" }}>
-                                  &lt;{msg.fromAddress}&gt;
-                                </span>
-                                {msg.isDraft && (
-                                  <span className="bp-badge bp-badge-gold" style={{ marginLeft: "0.5rem" }}>
-                                    Draft
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                              {msg.fromAddress.endsWith("@betterpangasinan.org") ? (
+                                <img
+                                  src="/logo.png"
+                                  alt="Better Pangasinan"
+                                  width={36}
+                                  height={36}
+                                  style={{
+                                    width: "36px",
+                                    height: "36px",
+                                    borderRadius: "9999px",
+                                    objectFit: "contain",
+                                    backgroundColor: "var(--bg)",
+                                    border: "1px solid var(--line)",
+                                    flexShrink: 0,
+                                  }}
+                                />
+                              ) : (
+                                <div
+                                  style={{
+                                    width: "36px",
+                                    height: "36px",
+                                    borderRadius: "9999px",
+                                    backgroundColor: "var(--blue-soft)",
+                                    color: "var(--blue-deep)",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontWeight: 700,
+                                    fontSize: "0.88rem",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {(msg.fromName || msg.fromAddress).charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                              <div>
+                                <div style={{ fontWeight: 700, color: "var(--ink)" }}>
+                                  {msg.fromName || msg.fromAddress}{" "}
+                                  <span className="mono" style={{ fontWeight: 400, fontSize: "0.82rem", color: "var(--ink-soft)" }}>
+                                    &lt;{msg.fromAddress}&gt;
                                   </span>
-                                )}
-                              </div>
-                              <div style={{ fontSize: "0.82rem", color: "var(--ink-soft)" }}>
-                                To: {toList.map((p) => p.email).join(", ")}
-                                {ccList.length > 0 && ` · Cc: ${ccList.map((p) => p.email).join(", ")}`}
+                                  {msg.isDraft && (
+                                    <span className="bp-badge bp-badge-gold" style={{ marginLeft: "0.5rem" }}>
+                                      Draft
+                                    </span>
+                                  )}
+                                </div>
+                                <div style={{ fontSize: "0.82rem", color: "var(--ink-soft)" }}>
+                                  To: {toList.map((p) => p.email).join(", ")}
+                                  {ccList.length > 0 && ` · Cc: ${ccList.map((p) => p.email).join(", ")}`}
+                                </div>
                               </div>
                             </div>
                             <div
@@ -1280,7 +1317,14 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
           initialHtml={composeInit.html}
           inReplyTo={composeInit.inReplyTo}
           references={composeInit.references}
-          onClose={() => setComposeOpen(false)}
+          onClose={() => {
+            setComposeOpen(false);
+            void fetchThreads();
+          }}
+          onDiscard={() => {
+            setComposeOpen(false);
+            void fetchThreads();
+          }}
           onQueueSend={handleQueueSend}
         />
       )}

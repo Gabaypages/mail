@@ -62,6 +62,7 @@ interface RichComposeModalProps {
   inReplyTo?: string;
   references?: string[];
   onClose: () => void;
+  onDiscard?: () => void;
   onQueueSend: (payload: ComposePayload) => void;
 }
 
@@ -77,6 +78,7 @@ export function RichComposeModal({
   inReplyTo,
   references,
   onClose,
+  onDiscard,
   onQueueSend,
 }: RichComposeModalProps) {
   const [selectedMailboxId, setSelectedMailboxId] = useState(
@@ -203,6 +205,17 @@ export function RichComposeModal({
       scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
       attachments,
     });
+  }
+
+  async function handleDiscard() {
+    if (draftId) {
+      await fetch(`/api/mail/drafts?id=${encodeURIComponent(draftId)}`, {
+        method: "DELETE",
+      });
+      onDiscard?.();
+    } else {
+      onClose();
+    }
   }
 
   function addLink() {
@@ -627,7 +640,11 @@ export function RichComposeModal({
               <span>{uploading ? "Uploading..." : "Attach"}</span>
             </button>
           </div>
-          <button type="button" onClick={onClose} className="bp-btn bp-btn-ghost">
+          <button
+            type="button"
+            onClick={() => void handleDiscard()}
+            className="bp-btn bp-btn-ghost"
+          >
             Discard
           </button>
         </div>
