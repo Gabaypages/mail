@@ -38,9 +38,9 @@
   --focus-ring-on-dark: var(--gold);
 
   /* Typography */
-  --font-display: var(--font-jakarta), "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-body: var(--font-inter), "Inter", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: var(--font-roboto-mono), "Roboto Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-display: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
   /* Radii */
   --radius-sm: 0.5rem;
