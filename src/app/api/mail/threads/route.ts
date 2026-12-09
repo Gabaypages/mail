@@ -40,17 +40,35 @@ export async function GET(req: Request) {
     }));
   }
 
-  // "All Inboxes" aggregates inbox threads across all accessible mailboxes
+  // "All Inboxes" aggregates received (inbound) inbox threads across all accessible mailboxes
   if (folder === "all_inboxes") {
     const accessibleIds = ctx.mailboxes.map((m) => m.id);
     if (accessibleIds.length === 0) {
+      return NextResponse.json({ threads: [] });
+    }
+    const inboundRows = await db
+      .select({ threadId: messages.threadId })
+      .from(messages)
+      .where(
+        and(
+          inArray(messages.mailboxId, accessibleIds),
+          eq(messages.direction, "inbound")
+        )
+      )
+      .all();
+    const inboundIds = [...new Set(inboundRows.map((r) => r.threadId))];
+    if (inboundIds.length === 0) {
       return NextResponse.json({ threads: [] });
     }
     const rows = await db
       .select()
       .from(threads)
       .where(
-        and(inArray(threads.mailboxId, accessibleIds), eq(threads.folder, "inbox"))
+        and(
+          inArray(threads.mailboxId, accessibleIds),
+          eq(threads.folder, "inbox"),
+          inArray(threads.id, inboundIds)
+        )
       )
       .orderBy(desc(threads.lastMessageAt))
       .limit(50)
@@ -216,6 +234,37 @@ export async function GET(req: Request) {
   const targetFolder = (
     ["inbox", "spam", "trash"].includes(folder) ? folder : "inbox"
   ) as "inbox" | "spam" | "trash";
+
+  if (targetFolder === "inbox") {
+    const inboundRows = await db
+      .select({ threadId: messages.threadId })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.mailboxId, mailboxId),
+          eq(messages.direction, "inbound")
+        )
+      )
+      .all();
+    const inboundIds = [...new Set(inboundRows.map((r) => r.threadId))];
+    if (inboundIds.length === 0) {
+      return NextResponse.json({ threads: [] });
+    }
+    const rows = await db
+      .select()
+      .from(threads)
+      .where(
+        and(
+          eq(threads.mailboxId, mailboxId),
+          eq(threads.folder, "inbox"),
+          inArray(threads.id, inboundIds)
+        )
+      )
+      .orderBy(desc(threads.lastMessageAt))
+      .limit(50)
+      .all();
+    return NextResponse.json({ threads: await attachLabels(rows) });
+  }
 
   const rows = await db
     .select()
