@@ -274,6 +274,7 @@ export function RichComposeModal({
         <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
           <button
             type="button"
+            className="bp-compose-expand-btn"
             onClick={() => setExpanded((v) => !v)}
             style={{
               background: "transparent",

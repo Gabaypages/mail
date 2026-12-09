@@ -660,6 +660,29 @@ a:hover {
   .bp-fab-compose--hidden-mobile {
     display: none !important;
   }
+
+  .bp-compose-modal,
+  .bp-compose-modal--expanded {
+    inset: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border: none !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .bp-compose-expand-btn {
+    display: none !important;
+  }
 }
 
 @media (max-width: 540px) {
@@ -669,28 +692,6 @@ a:hover {
 }
 
 @media (max-width: 640px) {
-  .bp-compose-modal {
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    top: auto !important;
-    transform: none !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: 92dvh !important;
-    border-radius: 1rem 1rem 0 0 !important;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-
-  .bp-compose-modal--expanded {
-    top: 0 !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    border-radius: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-  }
-
   .bp-fab-compose {
     right: 1rem !important;
     bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
