@@ -678,6 +678,7 @@ a:hover {
     padding-bottom: env(safe-area-inset-bottom, 0px);
     display: flex !important;
     flex-direction: column !important;
+    overscroll-behavior: contain;
   }
 
   .bp-compose-expand-btn {
