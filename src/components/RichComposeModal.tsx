@@ -346,6 +346,7 @@ export function RichComposeModal({
               className="bp-input mono"
               style={{
                 flex: 1,
+                minWidth: 0,
                 minHeight: "2.35rem",
                 padding: "0.25rem 0.75rem",
                 fontSize: "0.85rem",

@@ -201,6 +201,7 @@ export function TeamSettingsClient({
         flexDirection: "column",
         overflow: "hidden",
         minHeight: "calc(100vh - 6.5rem)",
+        minWidth: 0,
       }}
     >
       {/* Unified Workspace Toolbar */}

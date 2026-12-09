@@ -579,6 +579,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
             flexDirection: "column",
             overflow: "hidden",
             minHeight: "calc(100vh - 6.5rem)",
+            minWidth: 0,
           }}
         >
           {/* Toolbar */}
@@ -587,7 +588,9 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              padding: "0.55rem 1rem",
+              flexWrap: "wrap",
+              gap: "0.35rem",
+              padding: "0.55rem 0.85rem",
               borderBottom: "1px solid var(--line)",
               backgroundColor: "var(--paper)",
               position: "relative",
@@ -848,15 +851,10 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                     return (
                       <div
                         key={t.id}
+                        className="bp-thread-row"
                         onMouseEnter={() => setHoveredRowId(t.id)}
                         onMouseLeave={() => setHoveredRowId(null)}
                         style={{
-                          display: "grid",
-                          gridTemplateColumns: "28px 28px 1fr auto",
-                          alignItems: "center",
-                          gap: "0.45rem",
-                          padding: "0.68rem 1rem",
-                          borderBottom: "1px solid var(--line)",
                           backgroundColor:
                             activeThread?.id === t.id
                               ? "var(--blue-soft)"
@@ -867,7 +865,6 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                                   : t.isUnread
                                     ? "var(--paper)"
                                     : "#f9fbfd",
-                          cursor: "pointer",
                         }}
                       >
                         <input
@@ -904,12 +901,8 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                         </button>
 
                         <div
+                          className="bp-thread-content"
                           onClick={() => void openThread(t.id)}
-                          style={{
-                            overflow: "hidden",
-                            whiteSpace: "nowrap",
-                            textOverflow: "ellipsis",
-                          }}
                         >
                           {activeFolder === "all_inboxes" && (
                             <span
@@ -950,14 +943,17 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               {t.messageCount}
                             </span>
                           )}
-                          <span style={{ color: "var(--ink-soft)", fontSize: "0.86rem" }}>
+                          <span
+                            className="bp-thread-snippet"
+                            style={{ color: "var(--ink-soft)", fontSize: "0.86rem" }}
+                          >
                             — {t.snippet}
                           </span>
                         </div>
 
                         {/* Row Hover Quick Actions OR Timestamp */}
                         {hovered ? (
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                          <div className="bp-thread-meta bp-hide-mobile" style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                             <button
                               type="button"
                               onClick={() => void runBulkAction("archive", [t.id])}
@@ -992,7 +988,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                             </button>
                           </div>
                         ) : (
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                          <div className="bp-thread-meta" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
                             {t.hasAttachments && <Paperclip size={14} color="#4b5b6b" />}
                             <span
                               className="mono"
@@ -1111,14 +1107,15 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                               display: "flex",
                               justifyContent: "space-between",
                               alignItems: "flex-start",
-                              gap: "1rem",
+                              flexWrap: "wrap",
+                              gap: "0.75rem",
                               marginBottom: "0.75rem",
                               paddingBottom: "0.65rem",
                               borderBottom: "1px solid var(--line)",
                               cursor: threadMessages.length > 1 ? "pointer" : "default",
                             }}
                           >
-                            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0, flex: "1 1 200px" }}>
                               {msg.fromAddress.endsWith("@betterpangasinan.org") ? (
                                 <img
                                   src="/logo.png"
@@ -1256,11 +1253,15 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
 
                           {msg.htmlBody ? (
                             <div
+                              className="bp-email-body"
                               style={{ fontSize: "0.94rem", lineHeight: 1.65 }}
                               dangerouslySetInnerHTML={{ __html: msg.htmlBody }}
                             />
                           ) : (
-                            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-body)", fontSize: "0.94rem", margin: 0 }}>
+                            <pre
+                              className="bp-email-body"
+                              style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-body)", fontSize: "0.94rem", margin: 0 }}
+                            >
                               {msg.textBody}
                             </pre>
                           )}
