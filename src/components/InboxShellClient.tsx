@@ -110,6 +110,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
 
   const [threads, setThreads] = useState<ThreadItem[]>([]);
   const [labels, setLabels] = useState<LabelItem[]>([]);
+  const [folderCounts, setFolderCounts] = useState<Record<string, number>>({});
   const [loadingThreads, setLoadingThreads] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
@@ -156,6 +157,17 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     }
   }, [activeMailboxId]);
 
+  const fetchCounts = useCallback(async () => {
+    if (!activeMailboxId) return;
+    const res = await fetch(
+      `/api/mail/counts?mailboxId=${encodeURIComponent(activeMailboxId)}`
+    );
+    if (res.ok) {
+      const data = (await res.json()) as { counts: Record<string, number> };
+      setFolderCounts(data.counts);
+    }
+  }, [activeMailboxId]);
+
   const fetchThreads = useCallback(async () => {
     if (!activeMailboxId) return;
     setLoadingThreads(true);
@@ -182,17 +194,19 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     setSelectedIds([]);
     void fetchLabels();
     void fetchThreads();
-  }, [fetchLabels, fetchThreads]);
+    void fetchCounts();
+  }, [fetchLabels, fetchThreads, fetchCounts]);
 
   // 30-second live inbox polling when tab is visible
   useEffect(() => {
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
         void fetchThreads();
+        void fetchCounts();
       }
     }, 30000);
     return () => clearInterval(interval);
-  }, [fetchThreads]);
+  }, [fetchThreads, fetchCounts]);
 
   async function openThread(threadId: string) {
     setLoadingThread(true);
@@ -249,6 +263,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
       setActiveThread(null);
     }
     await fetchThreads();
+    await fetchCounts();
   }
 
   async function handleCreateLabel(name: string, colorHex: string) {
@@ -283,6 +298,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
     });
     setShowLabelMenu(false);
     await fetchThreads();
+    await fetchCounts();
   }
 
   function openNewCompose() {
@@ -337,6 +353,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
       setToastMsg("Message sent via Resend.");
       setTimeout(() => setToastMsg(null), 3500);
       await fetchThreads();
+      await fetchCounts();
       if (activeThread) {
         await openThread(activeThread.id);
       }
@@ -489,7 +506,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
         onCreateLabel={handleCreateLabel}
         isAdmin={user.role === "admin"}
         activeRoute="inbox"
-        unreadCount={threads.filter((t) => t.isUnread).length}
+        folderCounts={folderCounts}
       />
 
       {/* Undo Send / Status Toast */}
@@ -551,7 +568,7 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
           onCreateLabel={handleCreateLabel}
           isAdmin={user.role === "admin"}
           activeRoute="inbox"
-          unreadCount={threads.filter((t) => t.isUnread).length}
+          folderCounts={folderCounts}
         />
 
         {/* Main Workspace */}

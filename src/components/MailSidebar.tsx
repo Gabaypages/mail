@@ -57,7 +57,7 @@ export interface MailSidebarProps {
   onCreateLabel?: (name: string, colorHex: string) => Promise<void>;
   isAdmin: boolean;
   activeRoute: "inbox" | "settings";
-  unreadCount?: number;
+  folderCounts?: Record<string, number>;
 }
 
 function SidebarInner({
@@ -71,7 +71,7 @@ function SidebarInner({
   onLabelSelect,
   onCreateLabel,
   activeRoute,
-  unreadCount = 0,
+  folderCounts = {},
   onNavigate,
 }: MailSidebarProps & { onNavigate?: () => void }) {
   const [creatingLabel, setCreatingLabel] = useState(false);
@@ -181,7 +181,7 @@ function SidebarInner({
             >
               <Icon size={17} color={isActive ? "#01407f" : "#4b5b6b"} />
               <span style={{ flex: 1 }}>{folder.label}</span>
-              {folder.id === "inbox" && unreadCount > 0 && (
+              {(folderCounts[folder.id] ?? 0) > 0 && (
                 <span
                   className="mono"
                   style={{
@@ -190,7 +190,7 @@ function SidebarInner({
                     color: isActive ? "var(--blue-deep)" : "var(--ink-soft)",
                   }}
                 >
-                  {unreadCount}
+                  {folderCounts[folder.id]}
                 </span>
               )}
             </button>
