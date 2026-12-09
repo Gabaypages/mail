@@ -1,0 +1,1209 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Archive,
+  ArrowLeft,
+  Clock,
+  Columns2,
+  Forward,
+  Inbox,
+  Keyboard,
+  MailOpen,
+  Paperclip,
+  PenSquare,
+  RefreshCw,
+  Reply,
+  Star,
+  Tag,
+  Trash2,
+  X,
+} from "lucide-react";
+import { AppHeader } from "./AppHeader";
+import { FOLDERS, MailSidebar, MobileSidebarDrawer } from "./MailSidebar";
+import { type ComposePayload, RichComposeModal } from "./RichComposeModal";
+
+interface MailboxItem {
+  id: string;
+  address: string;
+  displayName: string;
+  signatureHtml?: string | null;
+  memberRole: "owner" | "editor" | "viewer";
+}
+
+interface LabelItem {
+  id: string;
+  mailboxId: string;
+  name: string;
+  colorHex: string;
+}
+
+interface ThreadItem {
+  id: string;
+  mailboxId: string;
+  subject: string;
+  snippet: string;
+  lastMessageAt: number;
+  messageCount: number;
+  hasAttachments: boolean;
+  isUnread: boolean;
+  isStarred: boolean;
+  folder: string;
+  labelIds?: string[];
+}
+
+interface AttachmentItem {
+  id: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  isInline: boolean;
+}
+
+interface MessageItem {
+  id: string;
+  threadId: string;
+  messageIdHeader: string | null;
+  referencesJson: string | null;
+  direction: "inbound" | "outbound";
+  status: string;
+  fromAddress: string;
+  fromName: string | null;
+  toJson: string;
+  ccJson: string | null;
+  subject: string;
+  htmlBody: string | null;
+  textBody: string | null;
+  createdAt: number;
+  attachments: AttachmentItem[];
+}
+
+interface InboxShellClientProps {
+  user: {
+    id: string;
+    email: string;
+    name: string | null;
+    role: "admin" | "member";
+  };
+  mailboxes: MailboxItem[];
+}
+
+function formatTimestamp(ms: number): string {
+  const date = new Date(ms);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  return date.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
+  const [activeMailboxId, setActiveMailboxId] = useState<string>(mailboxes[0]?.id ?? "");
+  const [activeFolder, setActiveFolder] = useState<string>("inbox");
+  const [activeLabelId, setActiveLabelId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [splitPane, setSplitPane] = useState(false);
+
+  const [threads, setThreads] = useState<ThreadItem[]>([]);
+  const [labels, setLabels] = useState<LabelItem[]>([]);
+  const [loadingThreads, setLoadingThreads] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
+  const [focusedIdx, setFocusedIdx] = useState<number>(-1);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Label menu popover
+  const [showLabelMenu, setShowLabelMenu] = useState(false);
+
+  // Active thread reading view
+  const [activeThread, setActiveThread] = useState<ThreadItem | null>(null);
+  const [threadMessages, setThreadMessages] = useState<MessageItem[]>([]);
+  const [loadingThread, setLoadingThread] = useState(false);
+
+  // Rich Compose modal state
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeInit, setComposeInit] = useState<{
+    to?: string;
+    subject?: string;
+    html?: string;
+    inReplyTo?: string;
+    references?: string[];
+  }>({});
+
+  // Undo Send + Toast state
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [pendingSend, setPendingSend] = useState<ComposePayload | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const activeMailbox = mailboxes.find((m) => m.id === activeMailboxId);
+
+  const fetchLabels = useCallback(async () => {
+    if (!activeMailboxId) return;
+    const res = await fetch(
+      `/api/mail/labels?mailboxId=${encodeURIComponent(activeMailboxId)}`
+    );
+    if (res.ok) {
+      const data = (await res.json()) as { labels: LabelItem[] };
+      setLabels(data.labels);
+    }
+  }, [activeMailboxId]);
+
+  const fetchThreads = useCallback(async () => {
+    if (!activeMailboxId) return;
+    setLoadingThreads(true);
+    try {
+      const params = new URLSearchParams({
+        mailboxId: activeMailboxId,
+        folder: activeFolder,
+      });
+      if (activeLabelId) params.set("labelId", activeLabelId);
+      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+
+      const res = await fetch(`/api/mail/threads?${params.toString()}`);
+      if (res.ok) {
+        const data = (await res.json()) as { threads: ThreadItem[] };
+        setThreads(data.threads);
+      }
+    } finally {
+      setLoadingThreads(false);
+    }
+  }, [activeMailboxId, activeFolder, activeLabelId, searchQuery]);
+
+  useEffect(() => {
+    setActiveThread(null);
+    setSelectedIds([]);
+    void fetchLabels();
+    void fetchThreads();
+  }, [fetchLabels, fetchThreads]);
+
+  async function openThread(threadId: string) {
+    setLoadingThread(true);
+    try {
+      const res = await fetch(`/api/mail/threads/${encodeURIComponent(threadId)}`);
+      if (res.ok) {
+        const data = (await res.json()) as {
+          thread: ThreadItem;
+          messages: MessageItem[];
+        };
+        setActiveThread(data.thread);
+        setThreadMessages(data.messages);
+        setThreads((prev) =>
+          prev.map((t) => (t.id === threadId ? { ...t, isUnread: false } : t))
+        );
+      }
+    } finally {
+      setLoadingThread(false);
+    }
+  }
+
+  async function runBulkAction(
+    action:
+      | "archive"
+      | "trash"
+      | "spam"
+      | "inbox"
+      | "markRead"
+      | "markUnread"
+      | "star"
+      | "unstar"
+      | "snooze"
+      | "unsnooze",
+    ids: string[] = selectedIds
+  ) {
+    if (!activeMailboxId || ids.length === 0) return;
+    await fetch("/api/mail/threads", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mailboxId: activeFolder === "all_inboxes" ? "all" : activeMailboxId,
+        threadIds: ids,
+        action,
+      }),
+    });
+    setSelectedIds([]);
+    if (
+      activeThread &&
+      ids.includes(activeThread.id) &&
+      ["archive", "trash", "spam", "snooze"].includes(action)
+    ) {
+      setActiveThread(null);
+    }
+    await fetchThreads();
+  }
+
+  async function handleCreateLabel(name: string, colorHex: string) {
+    if (!activeMailboxId) return;
+    const res = await fetch("/api/mail/labels", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mailboxId: activeMailboxId,
+        name,
+        colorHex,
+      }),
+    });
+    if (res.ok) {
+      await fetchLabels();
+    }
+  }
+
+  async function applyLabel(labelId: string) {
+    const targetIds =
+      selectedIds.length > 0 ? selectedIds : activeThread ? [activeThread.id] : [];
+    if (!activeMailboxId || targetIds.length === 0) return;
+    await fetch("/api/mail/labels", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mailboxId: activeMailboxId,
+        labelId,
+        threadIds: targetIds,
+        action: "add",
+      }),
+    });
+    setShowLabelMenu(false);
+    await fetchThreads();
+  }
+
+  function openNewCompose() {
+    setComposeInit({});
+    setComposeOpen(true);
+  }
+
+  function openReply(msg: MessageItem) {
+    const replyTarget =
+      msg.direction === "inbound"
+        ? msg.fromAddress
+        : (JSON.parse(msg.toJson) as Array<{ email: string }>)[0]?.email ?? "";
+    const existingRefs = msg.referencesJson
+      ? (JSON.parse(msg.referencesJson) as string[])
+      : [];
+    const nextRefs = msg.messageIdHeader
+      ? [...existingRefs, msg.messageIdHeader]
+      : existingRefs;
+
+    setComposeInit({
+      to: replyTarget,
+      subject: msg.subject.toLowerCase().startsWith("re:")
+        ? msg.subject
+        : `Re: ${msg.subject}`,
+      inReplyTo: msg.messageIdHeader ?? undefined,
+      references: nextRefs.length > 0 ? nextRefs : undefined,
+    });
+    setComposeOpen(true);
+  }
+
+  function openForward(msg: MessageItem) {
+    const quoted = `<br/><br/>---------- Forwarded message ---------<br/>From: ${
+      msg.fromName ? `${msg.fromName} &lt;${msg.fromAddress}&gt;` : msg.fromAddress
+    }<br/>Subject: ${msg.subject}<br/><br/>${msg.htmlBody || msg.textBody || ""}`;
+    setComposeInit({
+      to: "",
+      subject: msg.subject.toLowerCase().startsWith("fwd:")
+        ? msg.subject
+        : `Fwd: ${msg.subject}`,
+      html: quoted,
+    });
+    setComposeOpen(true);
+  }
+
+  async function dispatchSend(payload: ComposePayload) {
+    const res = await fetch("/api/mail/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      setToastMsg("Message sent via Resend.");
+      setTimeout(() => setToastMsg(null), 3500);
+      await fetchThreads();
+      if (activeThread) {
+        await openThread(activeThread.id);
+      }
+    } else {
+      const data = (await res.json()) as { error?: string };
+      setToastMsg(data.error ?? "Failed to send message.");
+      setTimeout(() => setToastMsg(null), 5000);
+    }
+  }
+
+  function handleQueueSend(payload: ComposePayload) {
+    setComposeOpen(false);
+    setPendingSend(payload);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => {
+      setPendingSend(null);
+      void dispatchSend(payload);
+    }, 6000);
+  }
+
+  function handleUndoSend() {
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    if (pendingSend) {
+      setComposeInit({
+        to: pendingSend.to,
+        subject: pendingSend.subject,
+        html: pendingSend.htmlBody,
+        inReplyTo: pendingSend.inReplyTo,
+        references: pendingSend.references,
+      });
+      setPendingSend(null);
+      setComposeOpen(true);
+    }
+  }
+
+  // Gmail-parity keyboard shortcuts
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === "?") {
+        e.preventDefault();
+        setShowShortcuts((v) => !v);
+      } else if (e.key === "c" && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        openNewCompose();
+      } else if (e.key === "u" && activeThread) {
+        e.preventDefault();
+        setActiveThread(null);
+      } else if (e.key === "j" && threads.length > 0) {
+        e.preventDefault();
+        setFocusedIdx((i) => Math.min(threads.length - 1, i + 1));
+      } else if (e.key === "k" && threads.length > 0) {
+        e.preventDefault();
+        setFocusedIdx((i) => Math.max(0, i - 1));
+      } else if (
+        (e.key === "o" || e.key === "Enter") &&
+        !activeThread &&
+        focusedIdx >= 0 &&
+        threads[focusedIdx]
+      ) {
+        e.preventDefault();
+        void openThread(threads[focusedIdx].id);
+      } else if (e.key === "e") {
+        const ids =
+          selectedIds.length > 0
+            ? selectedIds
+            : activeThread
+              ? [activeThread.id]
+              : focusedIdx >= 0 && threads[focusedIdx]
+                ? [threads[focusedIdx].id]
+                : [];
+        if (ids.length > 0) {
+          e.preventDefault();
+          void runBulkAction("archive", ids);
+        }
+      } else if (e.key === "#") {
+        const ids =
+          selectedIds.length > 0
+            ? selectedIds
+            : activeThread
+              ? [activeThread.id]
+              : [];
+        if (ids.length > 0) {
+          e.preventDefault();
+          void runBulkAction("trash", ids);
+        }
+      } else if (e.key === "s" && activeThread) {
+        e.preventDefault();
+        void runBulkAction(activeThread.isStarred ? "unstar" : "star", [
+          activeThread.id,
+        ]);
+      } else if (e.key === "r" && activeThread && threadMessages.length > 0) {
+        e.preventDefault();
+        openReply(threadMessages[threadMessages.length - 1]);
+      } else if (e.key === "f" && activeThread && threadMessages.length > 0) {
+        e.preventDefault();
+        openForward(threadMessages[threadMessages.length - 1]);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  const allSelected = threads.length > 0 && selectedIds.length === threads.length;
+  const showList = !activeThread || splitPane;
+  const showReader = Boolean(activeThread);
+
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        backgroundColor: "var(--bg)",
+      }}
+    >
+      <AppHeader
+        userRole={user.role}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onMenuToggle={() => setMobileMenuOpen(true)}
+      />
+
+      <MobileSidebarDrawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        mailboxes={mailboxes}
+        activeMailboxId={activeMailboxId}
+        onMailboxChange={setActiveMailboxId}
+        activeFolder={activeFolder}
+        onFolderSelect={(folderId) => {
+          setActiveLabelId(null);
+          setActiveFolder(folderId);
+        }}
+        labels={labels}
+        activeLabelId={activeLabelId}
+        onLabelSelect={setActiveLabelId}
+        onCreateLabel={handleCreateLabel}
+        isAdmin={user.role === "admin"}
+        activeRoute="inbox"
+      />
+
+      {/* Undo Send / Status Toast */}
+      {(pendingSend || toastMsg) && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "1.25rem",
+            left: "1.25rem",
+            zIndex: 60,
+            backgroundColor: "var(--blue-deep)",
+            color: "#ffffff",
+            padding: "0.7rem 1.15rem",
+            borderRadius: "var(--radius-pill)",
+            boxShadow: "var(--shadow-card-hover)",
+            fontSize: "0.88rem",
+            fontWeight: 600,
+            display: "flex",
+            alignItems: "center",
+            gap: "0.85rem",
+          }}
+        >
+          <span>{pendingSend ? "Sending message..." : toastMsg}</span>
+          {pendingSend && (
+            <button
+              type="button"
+              onClick={handleUndoSend}
+              style={{
+                backgroundColor: "var(--gold)",
+                color: "var(--gold-on-text)",
+                border: "none",
+                borderRadius: "var(--radius-pill)",
+                padding: "0.2rem 0.7rem",
+                fontWeight: 700,
+                cursor: "pointer",
+                fontSize: "0.8rem",
+              }}
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="bp-app-grid">
+        {/* Left Navigation Rail */}
+        <MailSidebar
+          mailboxes={mailboxes}
+          activeMailboxId={activeMailboxId}
+          onMailboxChange={setActiveMailboxId}
+          activeFolder={activeFolder}
+          onFolderSelect={(folderId) => {
+            setActiveLabelId(null);
+            setActiveFolder(folderId);
+          }}
+          labels={labels}
+          activeLabelId={activeLabelId}
+          onLabelSelect={setActiveLabelId}
+          onCreateLabel={handleCreateLabel}
+          isAdmin={user.role === "admin"}
+          activeRoute="inbox"
+        />
+
+        {/* Main Workspace */}
+        <main
+          className="bp-card"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+            minHeight: "calc(100vh - 6.5rem)",
+          }}
+        >
+          {/* Toolbar */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "0.55rem 1rem",
+              borderBottom: "1px solid var(--line)",
+              backgroundColor: "var(--paper)",
+              position: "relative",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              {activeThread && !splitPane && (
+                <button
+                  type="button"
+                  onClick={() => setActiveThread(null)}
+                  className="bp-btn bp-btn-ghost"
+                  title="Back to list"
+                >
+                  <ArrowLeft size={16} />
+                  <span>Back</span>
+                </button>
+              )}
+
+              {showList && (
+                <>
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={(e) =>
+                      setSelectedIds(e.target.checked ? threads.map((t) => t.id) : [])
+                    }
+                    aria-label="Select all threads"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void fetchThreads()}
+                    className="bp-btn bp-btn-ghost"
+                    title="Refresh"
+                  >
+                    <RefreshCw size={16} />
+                  </button>
+                </>
+              )}
+
+              {(selectedIds.length > 0 || activeThread) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void runBulkAction(
+                        "archive",
+                        selectedIds.length > 0 ? selectedIds : [activeThread!.id]
+                      )
+                    }
+                    className="bp-btn bp-btn-ghost"
+                    title="Archive"
+                  >
+                    <Archive size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void runBulkAction(
+                        "trash",
+                        selectedIds.length > 0 ? selectedIds : [activeThread!.id]
+                      )
+                    }
+                    className="bp-btn bp-btn-ghost"
+                    title="Delete"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void runBulkAction(
+                        "markRead",
+                        selectedIds.length > 0 ? selectedIds : [activeThread!.id]
+                      )
+                    }
+                    className="bp-btn bp-btn-ghost"
+                    title="Mark as read"
+                  >
+                    <MailOpen size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void runBulkAction(
+                        "snooze",
+                        selectedIds.length > 0 ? selectedIds : [activeThread!.id]
+                      )
+                    }
+                    className="bp-btn bp-btn-ghost"
+                    title="Snooze for 24h"
+                  >
+                    <Clock size={16} />
+                  </button>
+                  <div style={{ position: "relative" }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowLabelMenu((v) => !v)}
+                      className="bp-btn bp-btn-ghost"
+                      title="Apply label"
+                    >
+                      <Tag size={16} />
+                    </button>
+                    {showLabelMenu && (
+                      <div
+                        className="bp-card"
+                        style={{
+                          position: "absolute",
+                          top: "100%",
+                          left: 0,
+                          zIndex: 40,
+                          minWidth: "180px",
+                          padding: "0.4rem",
+                        }}
+                      >
+                        {labels.length === 0 ? (
+                          <div style={{ padding: "0.4rem", fontSize: "0.82rem", color: "var(--ink-soft)" }}>
+                            No labels yet
+                          </div>
+                        ) : (
+                          labels.map((lbl) => (
+                            <button
+                              key={lbl.id}
+                              type="button"
+                              onClick={() => void applyLabel(lbl.id)}
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.5rem",
+                                width: "100%",
+                                padding: "0.4rem 0.6rem",
+                                border: "none",
+                                background: "transparent",
+                                cursor: "pointer",
+                                fontSize: "0.85rem",
+                                textAlign: "left",
+                              }}
+                            >
+                              <Tag size={13} color={lbl.colorHex} />
+                              <span>{lbl.name}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <button
+                type="button"
+                onClick={() => setShowShortcuts(true)}
+                className="bp-btn bp-btn-ghost bp-hide-mobile"
+                style={{ minHeight: "2.1rem", padding: "0.25rem 0.6rem" }}
+                title="Keyboard shortcuts (?)"
+              >
+                <Keyboard size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSplitPane((v) => !v)}
+                className="bp-btn bp-btn-ghost bp-hide-mobile"
+                style={{
+                  minHeight: "2.1rem",
+                  padding: "0.25rem 0.7rem",
+                  backgroundColor: splitPane ? "var(--blue-soft)" : "transparent",
+                  color: splitPane ? "var(--blue-deep)" : "var(--ink-soft)",
+                  fontSize: "0.82rem",
+                }}
+                title="Toggle split pane"
+              >
+                <Columns2 size={15} />
+                <span>{splitPane ? "Split View" : "List View"}</span>
+              </button>
+              {activeMailbox && (
+                <span className="bp-badge bp-badge-blue mono">
+                  {activeMailbox.address}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Content Area (Single or Split-Pane) */}
+          <div
+            style={{
+              flex: 1,
+              display: "grid",
+              gridTemplateColumns:
+                splitPane && showReader ? "minmax(320px, 42%) 1fr" : "1fr",
+              overflow: "hidden",
+            }}
+          >
+            {showList && (
+              <div
+                style={{
+                  borderRight:
+                    splitPane && showReader ? "1px solid var(--line)" : "none",
+                  overflowY: "auto",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                {loadingThreads ? (
+                  <div style={{ padding: "2rem", color: "var(--ink-soft)" }}>
+                    Loading {activeFolder}...
+                  </div>
+                ) : threads.length === 0 ? (
+                  <div
+                    style={{
+                      flex: 1,
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "3rem 1.5rem",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "56px",
+                        height: "56px",
+                        borderRadius: "16px",
+                        backgroundColor: "var(--blue-soft)",
+                        color: "var(--blue-deep)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        marginBottom: "1rem",
+                      }}
+                    >
+                      <Inbox size={28} />
+                    </div>
+                    <h2 style={{ margin: "0 0 0.4rem", fontSize: "1.2rem", color: "var(--blue-deep)" }}>
+                      No messages in{" "}
+                      {activeLabelId
+                        ? "this label"
+                        : FOLDERS.find((f) => f.id === activeFolder)?.label ?? activeFolder}
+                    </h2>
+                    <p style={{ margin: "0 0 1.25rem", color: "var(--ink-soft)", maxWidth: "26rem", fontSize: "0.9rem" }}>
+                      {activeFolder === "all_inboxes" ? (
+                        "Incoming messages across all your Better Pangasinan mailboxes will appear here."
+                      ) : (
+                        <>
+                          Messages sent to or from{" "}
+                          <span className="mono">{activeMailbox?.address ?? "this mailbox"}</span>{" "}
+                          will appear here automatically.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  threads.map((t) => {
+                    const checked = selectedIds.includes(t.id);
+                    const hovered = hoveredRowId === t.id;
+                    const rowLabels = labels.filter((l) => t.labelIds?.includes(l.id));
+                    return (
+                      <div
+                        key={t.id}
+                        onMouseEnter={() => setHoveredRowId(t.id)}
+                        onMouseLeave={() => setHoveredRowId(null)}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "28px 28px 1fr auto",
+                          alignItems: "center",
+                          gap: "0.45rem",
+                          padding: "0.68rem 1rem",
+                          borderBottom: "1px solid var(--line)",
+                          backgroundColor:
+                            activeThread?.id === t.id
+                              ? "var(--blue-soft)"
+                              : checked
+                                ? "var(--blue-soft)"
+                                : hovered
+                                  ? "var(--surface-muted)"
+                                  : t.isUnread
+                                    ? "var(--paper)"
+                                    : "#f9fbfd",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setSelectedIds((prev) =>
+                              e.target.checked
+                                ? [...prev, t.id]
+                                : prev.filter((id) => id !== t.id)
+                            )
+                          }
+                          aria-label={`Select ${t.subject}`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void runBulkAction(t.isStarred ? "unstar" : "star", [t.id])
+                          }
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            cursor: "pointer",
+                            padding: 0,
+                            display: "flex",
+                          }}
+                          aria-label="Toggle star"
+                        >
+                          <Star
+                            size={16}
+                            color={t.isStarred ? "#fbc711" : "#9caab7"}
+                            fill={t.isStarred ? "#fbc711" : "none"}
+                          />
+                        </button>
+
+                        <div
+                          onClick={() => void openThread(t.id)}
+                          style={{
+                            overflow: "hidden",
+                            whiteSpace: "nowrap",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {activeFolder === "all_inboxes" && (
+                            <span
+                              className="bp-badge bp-badge-gold mono"
+                              style={{ marginRight: "0.45rem", fontSize: "0.7rem" }}
+                            >
+                              {mailboxes.find((m) => m.id === t.mailboxId)?.address.split("@")[0]}@
+                            </span>
+                          )}
+                          {rowLabels.map((lbl) => (
+                            <span
+                              key={lbl.id}
+                              style={{
+                                display: "inline-block",
+                                fontSize: "0.7rem",
+                                fontWeight: 700,
+                                padding: "0.08rem 0.45rem",
+                                borderRadius: "6px",
+                                backgroundColor: `${lbl.colorHex}1a`,
+                                color: lbl.colorHex,
+                                marginRight: "0.4rem",
+                              }}
+                            >
+                              {lbl.name}
+                            </span>
+                          ))}
+                          <span
+                            style={{
+                              fontWeight: t.isUnread ? 700 : 500,
+                              color: "var(--ink)",
+                              marginRight: "0.45rem",
+                            }}
+                          >
+                            {t.subject}
+                          </span>
+                          {t.messageCount > 1 && (
+                            <span className="bp-badge bp-badge-blue" style={{ marginRight: "0.45rem" }}>
+                              {t.messageCount}
+                            </span>
+                          )}
+                          <span style={{ color: "var(--ink-soft)", fontSize: "0.86rem" }}>
+                            — {t.snippet}
+                          </span>
+                        </div>
+
+                        {/* Row Hover Quick Actions OR Timestamp */}
+                        {hovered ? (
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                            <button
+                              type="button"
+                              onClick={() => void runBulkAction("archive", [t.id])}
+                              className="bp-btn bp-btn-ghost"
+                              style={{ minHeight: "1.8rem", padding: "0.2rem 0.4rem" }}
+                              title="Archive"
+                            >
+                              <Archive size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void runBulkAction("trash", [t.id])}
+                              className="bp-btn bp-btn-ghost"
+                              style={{ minHeight: "1.8rem", padding: "0.2rem 0.4rem" }}
+                              title="Delete"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void runBulkAction(
+                                  t.isUnread ? "markRead" : "markUnread",
+                                  [t.id]
+                                )
+                              }
+                              className="bp-btn bp-btn-ghost"
+                              style={{ minHeight: "1.8rem", padding: "0.2rem 0.4rem" }}
+                              title={t.isUnread ? "Mark read" : "Mark unread"}
+                            >
+                              <MailOpen size={14} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                            {t.hasAttachments && <Paperclip size={14} color="#4b5b6b" />}
+                            <span
+                              className="mono"
+                              style={{
+                                fontSize: "0.78rem",
+                                fontWeight: t.isUnread ? 700 : 400,
+                                color: t.isUnread ? "var(--ink)" : "var(--ink-soft)",
+                              }}
+                            >
+                              {formatTimestamp(t.lastMessageAt)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* Thread Reader */}
+            {showReader && activeThread && (
+              <div style={{ overflowY: "auto", padding: "1.35rem" }}>
+                <h1 style={{ margin: "0 0 1.1rem", fontSize: "1.35rem", color: "var(--blue-deep)" }}>
+                  {activeThread.subject}
+                </h1>
+                {loadingThread ? (
+                  <p style={{ color: "var(--ink-soft)" }}>Loading conversation...</p>
+                ) : (
+                  <div style={{ display: "grid", gap: "1rem" }}>
+                    {threadMessages.map((msg) => {
+                      const toList = JSON.parse(msg.toJson) as Array<{ email: string }>;
+                      return (
+                        <article
+                          key={msg.id}
+                          className="bp-card"
+                          style={{ padding: "1.15rem", boxShadow: "none" }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "flex-start",
+                              gap: "1rem",
+                              marginBottom: "0.75rem",
+                              paddingBottom: "0.65rem",
+                              borderBottom: "1px solid var(--line)",
+                            }}
+                          >
+                            <div>
+                              <div style={{ fontWeight: 700, color: "var(--ink)" }}>
+                                {msg.fromName || msg.fromAddress}{" "}
+                                <span className="mono" style={{ fontWeight: 400, fontSize: "0.82rem", color: "var(--ink-soft)" }}>
+                                  &lt;{msg.fromAddress}&gt;
+                                </span>
+                              </div>
+                              <div style={{ fontSize: "0.82rem", color: "var(--ink-soft)" }}>
+                                To: {toList.map((p) => p.email).join(", ")}
+                              </div>
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                              <span className="mono" style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
+                                {formatTimestamp(msg.createdAt)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openReply(msg)}
+                                className="bp-btn bp-btn-ghost"
+                                style={{ minHeight: "2rem", padding: "0.25rem 0.55rem" }}
+                                title="Reply"
+                              >
+                                <Reply size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openForward(msg)}
+                                className="bp-btn bp-btn-ghost"
+                                style={{ minHeight: "2rem", padding: "0.25rem 0.55rem" }}
+                                title="Forward"
+                              >
+                                <Forward size={15} />
+                              </button>
+                            </div>
+                          </div>
+
+                          {msg.htmlBody ? (
+                            <div
+                              style={{ fontSize: "0.94rem", lineHeight: 1.65 }}
+                              dangerouslySetInnerHTML={{ __html: msg.htmlBody }}
+                            />
+                          ) : (
+                            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-body)", fontSize: "0.94rem", margin: 0 }}>
+                              {msg.textBody}
+                            </pre>
+                          )}
+
+                          {msg.attachments.length > 0 && (
+                            <div
+                              style={{
+                                marginTop: "0.9rem",
+                                paddingTop: "0.7rem",
+                                borderTop: "1px solid var(--line)",
+                                display: "flex",
+                                flexWrap: "wrap",
+                                gap: "0.5rem",
+                              }}
+                            >
+                              {msg.attachments.map((att) => (
+                                <a
+                                  key={att.id}
+                                  href={`/api/attachments/${encodeURIComponent(att.id)}`}
+                                  className="bp-badge bp-badge-blue"
+                                  style={{ padding: "0.35rem 0.75rem" }}
+                                >
+                                  <Paperclip size={13} />
+                                  <span>{att.filename}</span>
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </main>
+      </div>
+
+      {/* Floating Compose Button (hidden when compose form is open) */}
+      {!composeOpen && activeMailbox && activeMailbox.memberRole !== "viewer" && (
+        <button
+          type="button"
+          onClick={openNewCompose}
+          className="bp-btn bp-btn-primary bp-fab-compose"
+          style={{
+            position: "fixed",
+            right: "1.5rem",
+            bottom: "1.5rem",
+            zIndex: 45,
+            padding: "0.85rem 1.4rem",
+            fontSize: "0.95rem",
+            boxShadow: "var(--shadow-card-hover)",
+          }}
+        >
+          <PenSquare size={18} />
+          <span>Compose</span>
+        </button>
+      )}
+
+      {/* Rich TipTap Compose Modal */}
+      {composeOpen && activeMailbox && (
+        <RichComposeModal
+          mailboxes={mailboxes.filter((m) => m.memberRole !== "viewer")}
+          initialMailboxId={activeMailbox.id}
+          initialTo={composeInit.to}
+          initialSubject={composeInit.subject}
+          initialHtml={composeInit.html}
+          inReplyTo={composeInit.inReplyTo}
+          references={composeInit.references}
+          onClose={() => setComposeOpen(false)}
+          onQueueSend={handleQueueSend}
+        />
+      )}
+
+      {/* Keyboard Shortcuts Modal */}
+      {showShortcuts && (
+        <div
+          onClick={() => setShowShortcuts(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(1, 28, 61, 0.45)",
+            zIndex: 70,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bp-card bp-card-navy-top"
+            style={{ maxWidth: "30rem", width: "100%", padding: "1.5rem" }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "1rem",
+              }}
+            >
+              <h2 style={{ margin: 0, fontSize: "1.15rem", color: "var(--blue-deep)" }}>
+                Keyboard Shortcuts
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowShortcuts(false)}
+                className="bp-btn bp-btn-ghost"
+                style={{ minHeight: "2rem", padding: "0.2rem" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "auto 1fr",
+                gap: "0.55rem 1.25rem",
+                fontSize: "0.88rem",
+              }}
+            >
+              {[
+                ["c", "Compose new message"],
+                ["j / k", "Move down / up in thread list"],
+                ["o / Enter", "Open focused thread"],
+                ["u", "Return to thread list"],
+                ["e", "Archive thread"],
+                ["#", "Move thread to Trash"],
+                ["s", "Star / unstar thread"],
+                ["r", "Reply to latest message"],
+                ["f", "Forward latest message"],
+                ["?", "Show / hide shortcuts"],
+              ].map(([key, desc]) => (
+                <div key={key} style={{ display: "contents" }}>
+                  <kbd
+                    className="mono"
+                    style={{
+                      backgroundColor: "var(--bg)",
+                      border: "1px solid var(--line-strong)",
+                      borderRadius: "6px",
+                      padding: "0.1rem 0.45rem",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      textAlign: "center",
+                    }}
+                  >
+                    {key}
+                  </kbd>
+                  <span style={{ color: "var(--ink)" }}>{desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
