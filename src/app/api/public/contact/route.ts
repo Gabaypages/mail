@@ -14,7 +14,7 @@ const contactSchema = z.object({
   message: z.string().trim().min(10, "Message must be at least 10 characters").max(5000),
   pageUrl: z.string().trim().max(500).optional(),
   // Honeypot field: bots fill it, humans leave it blank
-  website: z.string().optional(),
+  bp_hp_check: z.string().optional(),
 });
 
 function getCorsHeaders(origin: string | null): Record<string, string> {
@@ -79,7 +79,7 @@ export async function POST(req: Request) {
   const data = parsed.data;
 
   // Silently accept honeypot triggers so bots think it succeeded
-  if (data.website && data.website.trim().length > 0) {
+  if (data.bp_hp_check && data.bp_hp_check.trim().length > 0) {
     return NextResponse.json({ ok: true }, { status: 200, headers: cors });
   }
 
