@@ -85,27 +85,33 @@ export async function POST(req: Request) {
   const event = JSON.parse(rawBody) as ResendWebhookPayload;
   const now = Date.now();
 
-  if (event.type === "email.received" && event.data.email_id) {
-    await handleInboundEmail(event.data.email_id, now);
-  } else if (
-    event.data.email_id &&
-    ["email.sent", "email.delivered", "email.bounced", "email.complained"].includes(
-      event.type
-    )
-  ) {
-    const statusMap: Record<string, "sent" | "delivered" | "bounced" | "failed"> = {
-      "email.sent": "sent",
-      "email.delivered": "delivered",
-      "email.bounced": "bounced",
-      "email.complained": "failed",
-    };
-    const nextStatus = statusMap[event.type];
-    if (nextStatus) {
-      await db
-        .update(messages)
-        .set({ status: nextStatus })
-        .where(eq(messages.resendEmailId, event.data.email_id));
+  try {
+    if (event.type === "email.received" && event.data.email_id) {
+      await handleInboundEmail(event.data.email_id, now);
+    } else if (
+      event.data.email_id &&
+      ["email.sent", "email.delivered", "email.bounced", "email.complained"].includes(
+        event.type
+      )
+    ) {
+      const statusMap: Record<string, "sent" | "delivered" | "bounced" | "failed"> = {
+        "email.sent": "sent",
+        "email.delivered": "delivered",
+        "email.bounced": "bounced",
+        "email.complained": "failed",
+      };
+      const nextStatus = statusMap[event.type];
+      if (nextStatus) {
+        await db
+          .update(messages)
+          .set({ status: nextStatus })
+          .where(eq(messages.resendEmailId, event.data.email_id));
+      }
     }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("Resend webhook error:", msg);
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 
   if (svixId) {
@@ -151,11 +157,12 @@ async function handleInboundEmail(resendEmailId: string, now: number) {
   );
 
   if (!res.ok) {
-    throw new Error(`Resend receiving API failed: ${res.status}`);
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Resend receiving API failed (${res.status}): ${errText}`);
   }
 
   const email = (await res.json()) as ResendReceivedEmailResponse;
-  const sender = parseEmailAddress(email.from);
+  const sender = parseEmailAddress(email.from || "");
   const toList = parseEmailList(email.to ?? []);
   const ccList = parseEmailList(email.cc ?? []);
   const bccList = parseEmailList(email.bcc ?? []);
@@ -187,12 +194,16 @@ async function handleInboundEmail(resendEmailId: string, now: number) {
   const headers = email.headers ?? {};
   const inReplyTo = headers["in-reply-to"] || headers["In-Reply-To"] || null;
   const rawRefs = headers["references"] || headers["References"] || "";
-  const references = rawRefs
-    .split(/\s+/)
-    .map((r) => r.trim())
+  const references = (
+    Array.isArray(rawRefs) ? rawRefs : String(rawRefs).split(/\s+/)
+  )
+    .map((r) => String(r).trim())
     .filter(Boolean);
   const messageIdHeader =
     email.message_id || headers["message-id"] || headers["Message-ID"] || null;
+  const replyToHeader = Array.isArray(email.reply_to)
+    ? (email.reply_to[0] ?? null)
+    : (email.reply_to ?? null);
 
   const textBody =
     email.text?.trim() || (email.html ? stripHtmlToText(email.html) : "");
@@ -228,7 +239,7 @@ async function handleInboundEmail(resendEmailId: string, now: number) {
       toJson: JSON.stringify(toList),
       ccJson: JSON.stringify(ccList),
       bccJson: JSON.stringify(bccList),
-      replyTo: email.reply_to?.[0] ?? null,
+      replyTo: replyToHeader,
       subject: email.subject || "(No subject)",
       htmlBody: email.html ?? null,
       textBody,
