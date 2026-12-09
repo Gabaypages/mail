@@ -1149,23 +1149,22 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                           ))}
                           <span
                             style={{
-                              fontWeight: t.isUnread ? 700 : 500,
+                              fontWeight: t.isUnread ? 700 : 400,
                               color: "var(--ink)",
-                              marginRight: "0.45rem",
                             }}
                           >
                             {t.subject}
                           </span>
                           {t.messageCount > 1 && (
-                            <span className="bp-badge bp-badge-blue bp-show-mobile-inline" style={{ marginRight: "0.45rem" }}>
+                            <span className="bp-badge bp-badge-blue bp-show-mobile-inline" style={{ marginLeft: "0.4rem" }}>
                               {t.messageCount}
                             </span>
                           )}
                           <span
                             className="bp-thread-snippet"
-                            style={{ color: "var(--ink-soft)", fontSize: "0.86rem" }}
+                            style={{ color: "var(--ink-soft)", fontSize: "0.875rem", fontWeight: 400 }}
                           >
-                            <span className="bp-hide-mobile">- </span>
+                            <span className="bp-hide-mobile"> - </span>
                             {t.snippet}
                           </span>
                         </div>
@@ -1213,9 +1212,8 @@ export function InboxShellClient({ user, mailboxes }: InboxShellClientProps) {
                         >
                           {t.hasAttachments && <Paperclip size={14} color="#4b5b6b" />}
                           <span
-                            className="mono"
                             style={{
-                              fontSize: "0.78rem",
+                              fontSize: "0.75rem",
                               fontWeight: t.isUnread ? 700 : 400,
                               color: t.isUnread ? "var(--ink)" : "var(--ink-soft)",
                             }}

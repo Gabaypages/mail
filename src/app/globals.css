@@ -494,7 +494,7 @@ a:hover {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   padding-right: 0.65rem;
   min-width: 0;
 }
@@ -547,6 +547,7 @@ a:hover {
   white-space: nowrap;
   text-overflow: ellipsis;
   min-width: 0;
+  font-size: 0.875rem;
 }
 
 .bp-show-mobile-flex {
