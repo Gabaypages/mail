@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FileSignature, MailPlus, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
+import { FileSignature, MailPlus, ShieldCheck, Sparkles, Trash2, UserPlus, Users } from "lucide-react";
+import { buildSignatureHtml, DEFAULT_PRIVACY_NOTICE } from "@/lib/signature-template";
 
 interface TeamUser {
   id: string;
@@ -48,7 +49,31 @@ export function TeamSettingsClient({
   // Signature editor state
   const [mailboxesState, setMailboxesState] = useState<MailboxItem[]>(initialMailboxes);
   const [sigMailboxId, setSigMailboxId] = useState<string>(initialMailboxes[0]?.id ?? "");
-  const [sigHtml, setSigHtml] = useState<string>(initialMailboxes[0]?.signatureHtml ?? "");
+  const [sigHtml, setSigHtml] = useState<string>(
+    initialMailboxes[0]?.signatureHtml ||
+      buildSignatureHtml({
+        name: initialMailboxes[0]?.displayName || "BETTER PANGASINAN",
+        role: "Civic Desk | Better Pangasinan",
+        phone: "",
+        email: initialMailboxes[0]?.address || "support@betterpangasinan.org",
+        website: "betterpangasinan.org",
+        privacyNotice: DEFAULT_PRIVACY_NOTICE,
+        logoUrl: "/logo.png",
+      })
+  );
+
+  // Template builder fields
+  const [tplName, setTplName] = useState<string>(
+    initialMailboxes[0]?.displayName || "BETTER PANGASINAN"
+  );
+  const [tplRole, setTplRole] = useState<string>("Head Project Manager | Better Pangasinan");
+  const [tplPhone, setTplPhone] = useState<string>("");
+  const [tplEmail, setTplEmail] = useState<string>(
+    initialMailboxes[0]?.address || "support@betterpangasinan.org"
+  );
+  const [tplWebsite, setTplWebsite] = useState<string>("betterpangasinan.org");
+  const [tplPrivacy, setTplPrivacy] = useState<string>(DEFAULT_PRIVACY_NOTICE);
+  const [showRawHtml, setShowRawHtml] = useState<boolean>(false);
 
   async function refreshTeam() {
     const res = await fetch("/api/admin/team");
@@ -506,14 +531,41 @@ export function TeamSettingsClient({
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "0.6rem",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "0.75rem",
             marginBottom: "1rem",
           }}
         >
-          <FileSignature size={20} color="#01407f" />
-          <h2 style={{ margin: 0, fontSize: "1.1rem", color: "var(--blue-deep)" }}>
-            Mailbox Signatures
-          </h2>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+            <FileSignature size={20} color="#01407f" />
+            <h2 style={{ margin: 0, fontSize: "1.1rem", color: "var(--blue-deep)" }}>
+              Mailbox Signatures
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const appOrigin =
+                typeof window !== "undefined" ? window.location.origin : "";
+              setSigHtml(
+                buildSignatureHtml({
+                  name: tplName,
+                  role: tplRole,
+                  phone: tplPhone,
+                  email: tplEmail,
+                  website: tplWebsite,
+                  privacyNotice: tplPrivacy,
+                  logoUrl: `${appOrigin}/logo.png`,
+                })
+              );
+            }}
+            className="bp-btn bp-btn-outline"
+            style={{ minHeight: "2.2rem", padding: "0.3rem 0.9rem", fontSize: "0.82rem" }}
+          >
+            <Sparkles size={14} />
+            <span>Generate from Template</span>
+          </button>
         </div>
 
         <div style={{ display: "grid", gap: "0.85rem" }}>
@@ -535,7 +587,22 @@ export function TeamSettingsClient({
                 const nextId = e.target.value;
                 setSigMailboxId(nextId);
                 const found = mailboxesState.find((m) => m.id === nextId);
-                setSigHtml(found?.signatureHtml ?? "");
+                if (found) {
+                  setTplName(found.displayName);
+                  setTplEmail(found.address);
+                  setSigHtml(
+                    found.signatureHtml ||
+                      buildSignatureHtml({
+                        name: found.displayName,
+                        role: tplRole,
+                        phone: tplPhone,
+                        email: found.address,
+                        website: tplWebsite,
+                        privacyNotice: tplPrivacy,
+                        logoUrl: "/logo.png",
+                      })
+                  );
+                }
               }}
             >
               {mailboxesState.map((m) => (
@@ -546,26 +613,152 @@ export function TeamSettingsClient({
             </select>
           </div>
 
+          {/* Pre-Created Template Fields */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+              gap: "0.7rem",
+              padding: "0.9rem",
+              backgroundColor: "var(--bg)",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--line)",
+            }}
+          >
+            <div>
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: "0.25rem" }}>
+                Full Name / Desk
+              </label>
+              <input
+                type="text"
+                className="bp-input"
+                style={{ minHeight: "2.25rem", fontSize: "0.85rem" }}
+                value={tplName}
+                onChange={(e) => setTplName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: "0.25rem" }}>
+                Role &amp; Organization
+              </label>
+              <input
+                type="text"
+                className="bp-input"
+                style={{ minHeight: "2.25rem", fontSize: "0.85rem" }}
+                value={tplRole}
+                onChange={(e) => setTplRole(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: "0.25rem" }}>
+                Phone
+              </label>
+              <input
+                type="text"
+                className="bp-input"
+                style={{ minHeight: "2.25rem", fontSize: "0.85rem" }}
+                placeholder="0975 752 2427"
+                value={tplPhone}
+                onChange={(e) => setTplPhone(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: "0.25rem" }}>
+                Email
+              </label>
+              <input
+                type="email"
+                className="bp-input"
+                style={{ minHeight: "2.25rem", fontSize: "0.85rem" }}
+                value={tplEmail}
+                onChange={(e) => setTplEmail(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: "0.25rem" }}>
+                Website
+              </label>
+              <input
+                type="text"
+                className="bp-input"
+                style={{ minHeight: "2.25rem", fontSize: "0.85rem" }}
+                value={tplWebsite}
+                onChange={(e) => setTplWebsite(e.target.value)}
+              />
+            </div>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, marginBottom: "0.25rem" }}>
+                Privacy Notice
+              </label>
+              <input
+                type="text"
+                className="bp-input"
+                style={{ minHeight: "2.25rem", fontSize: "0.84rem" }}
+                value={tplPrivacy}
+                onChange={(e) => setTplPrivacy(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Live Preview */}
           <div>
-            <label
+            <div
               style={{
-                display: "block",
-                fontSize: "0.82rem",
-                fontWeight: 600,
-                marginBottom: "0.3rem",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "0.35rem",
               }}
             >
-              Signature (HTML or plain text)
-            </label>
-            <textarea
-              rows={4}
-              className="bp-input"
-              style={{ resize: "vertical", paddingTop: "0.65rem" }}
-              placeholder="Best regards,<br/><strong>Better Pangasinan Support</strong><br/>www.betterpangasinan.org"
-              value={sigHtml}
-              onChange={(e) => setSigHtml(e.target.value)}
+              <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>Live Preview</span>
+              <button
+                type="button"
+                onClick={() => setShowRawHtml((v) => !v)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--blue-bright)",
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                {showRawHtml ? "Hide HTML" : "Edit Raw HTML"}
+              </button>
+            </div>
+            <div
+              style={{
+                padding: "1rem",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--line)",
+                backgroundColor: "#ffffff",
+                overflowX: "auto",
+              }}
+              dangerouslySetInnerHTML={{ __html: sigHtml }}
             />
           </div>
+
+          {showRawHtml && (
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "0.82rem",
+                  fontWeight: 600,
+                  marginBottom: "0.3rem",
+                }}
+              >
+                Signature HTML
+              </label>
+              <textarea
+                rows={5}
+                className="bp-input mono"
+                style={{ resize: "vertical", paddingTop: "0.65rem", fontSize: "0.8rem" }}
+                value={sigHtml}
+                onChange={(e) => setSigHtml(e.target.value)}
+              />
+            </div>
+          )}
 
           <div>
             <button type="submit" disabled={busy} className="bp-btn bp-btn-primary">
